@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Worksheet Maker</title>
-<meta name="description" content="Free printable maths and phonics worksheets for young children: number lines, stacked sums, missing vowels, picture matching. Research-based levels and practice modes.">
+<meta name="description" content="Free printable maths and phonics worksheets for young children: number lines, stacked sums, missing vowels, picture matching. Research-based levels and practice modes. Runs entirely in your browser.">
 <meta property="og:title" content="Worksheet Maker">
 <meta property="og:description" content="Printable maths and phonics practice sheets for young children, with answer keys.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='5' y='2' width='30' height='36' rx='4' fill='%231f3a93'/%3E%3Cpath d='M11 10h18M11 17h18M11 24h8' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M21 27.5l4 4 7-9' fill='none' stroke='%23ffd84a' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -145,6 +145,10 @@
   .chip.st-learning::before{content:"• "}
   .chip.st-unseen{color:var(--muted);cursor:default}
   .text-strong{color:var(--text)}
+  .privacy{display:flex;gap:var(--s2);align-items:flex-start;margin:var(--s5) 0 0;padding-top:var(--s4);border-top:1px solid var(--line);font-size:var(--fs-sm);line-height:1.45;color:var(--muted)}
+  .privacy svg{flex:0 0 auto;margin-top:2px;color:var(--ink)}
+  .feedback{margin:var(--s3) 0 0 22px;font-size:var(--fs-sm);line-height:1.45;color:var(--muted)}
+  .feedback a,#status a{color:var(--ink);font-weight:700}
 
   /* ---------- Preview ---------- */
   main{overflow:auto;display:flex;flex-direction:column;align-items:center;padding:var(--s4) var(--s5) var(--s6);
@@ -436,6 +440,8 @@
       <input id="importRec" type="file" accept=".json,application/json" style="display:none">
     </div>
   </details>
+  <p class="privacy"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="7" width="12" height="8" rx="2" fill="currentColor"/><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span id="privacyNote"></span></p>
+  <p class="feedback">Have an idea or found a problem? <a href="https://github.com/udaysr71/ws-gh-pages/issues" target="_blank" rel="noopener">Open an issue on GitHub</a>.</p>
 </aside>
 
 <main>
@@ -447,7 +453,7 @@
     </div>
     <span class="spacer"></span>
     <button class="btn" id="markBtn2" type="button">Mark results</button>
-    <button class="btn" id="printBtn" style="display:none">Print</button>
+    <button class="btn" id="printBtn">Print</button>
     <button class="btn primary" id="pdfBtn">Download PDF</button>
   </div>
   <div id="status" role="status"></div>
@@ -977,7 +983,7 @@ function buildSheets(s){
   DECKS=new Map(); DECK_RNG=mulberry32(s.seed*2654435+97);
   let out;
   try{out=buildSheetsInner(s);}finally{DECKS=null;DECK_RNG=null;}
-  out.forEach(sh=>{sh.code=sheetCode(s.type,sh);});
+  assignCodes(s,out);
   // say so when a level has fewer different items than the sheet has spaces (we don't pad with repeats)
   const want=itemsPerSheet(s), got=out.length?out[0].items.length:0;
   if(got&&got<want&&!out[0].note){const w=isWords(s.type)?'words':'problems';
@@ -985,19 +991,41 @@ function buildSheets(s){
   return out;
 }
 /* ---------- Sheet codes ----------
-   A sheet's code is a hash of exactly what is printed (sheet type, level and every problem in order),
-   so the same sheet always has the same code and a different sheet gets a different one.
+   A sheet's code comes from a hash of everything printed on it: sheet type, practice mode, sheet label, every option
+   (format, style, blanks…), level and each problem in order. So the same sheet always gets the same code, and sheets that differ in any way
+   get different hashes. Hashes can still clash by chance, so a code is only used if no *different* sheet already
+   has it: the sheets saved in this browser are looked up first, and on a clash the sheet takes the next code in its own sequence. Two different sheets therefore never
+   share a code in the same browser, and a sheet that was printed before keeps its code when it is printed again.
    No 0/O, 1/I/L so it can't be misread when typed back in. */
 const CODE_ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 function fnv1a(str,h){h=h>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
-function sheetSignature(type,sheet){
-  return [type,sheet.level.code,sheet.items.map(it=>[it.id+(it.copy?'#'+it.copy:''),it.jumble||'',it.pic||'',(it.blanks||[]).join('.'),(it.show||[]).join('')].join(':')).join(','),(sheet.order||[]).join('.')].join('|');
+const itemSig=sheet=>sheet.items.map(it=>[it.id+(it.copy?'#'+it.copy:''),it.jumble||'',it.pic||'',(it.blanks||[]).join('.'),(it.show||[]).join('')].join(':')).join(',');
+function sheetSignature(s,sheet){
+  const o=s.opts||{}, opts=Object.keys(o).sort().map(k=>k+'='+o[k]).join(';');
+  return [s.type,s.mode,sheet.label,opts,sheet.level.code,itemSig(sheet),(sheet.order||[]).join('.')].join('|');
 }
-function sheetCode(type,sheet){
-  const sig=sheetSignature(type,sheet);
-  let a=fnv1a(sig,2166136261), b=fnv1a(sig,0x9747b28c), out='';
+function codeFor(sig,salt){
+  const str=salt?sig+'#'+salt:sig;
+  let a=fnv1a(str,2166136261), b=fnv1a(str,0x9747b28c), out='';
   for(let i=0;i<7;i++){const v=(i<4?a:b)%31; out+=CODE_ABC[v]; if(i<4)a=Math.floor(a/31); else b=Math.floor(b/31);}
   return out;
+}
+/* codes made before options were part of the hash: still recognised, so a reprinted old sheet keeps its code */
+const legacyCode=(s,sheet)=>codeFor([s.type,sheet.level.code,itemSig(sheet),(sheet.order||[]).join('.')].join('|'),0);
+/* what a parent marks: the sheet's name, level, label and every question with its answer */
+const contentKey=e=>JSON.stringify([e.type,e.name,e.mode||'',e.level,e.label||'',(e.items||[]).map(i=>[i.id,i.q,i.a])]);
+function pickCode(s,sh,taken){
+  const owner=c=>taken.has(c)?taken.get(c):savedSheets[c]?contentKey(savedSheets[c]):null;
+  const mine=[legacyCode(s,sh)]; for(let k=0;k<8;k++)mine.push(codeFor(sh.sig,k));
+  for(const c of mine)if(owner(c)===sh.key)return c;          // this exact sheet already has a code
+  for(let k=0;;k++){const c=codeFor(sh.sig,k); if(owner(c)===null)return c;}   // first code no other sheet uses
+}
+function assignCodes(s,list){
+  const taken=new Map();   // code -> sheet, within this pack
+  for(const sh of list){
+    sh.sig=sheetSignature(s,sh); sh.key=contentKey(sheetEntry(s,sh));
+    sh.code=pickCode(s,sh,taken); taken.set(sh.code,sh.key);
+  }
 }
 const CODE_LEN=7, showCode=c=>c.slice(0,3)+'-'+c.slice(3);
 function normaliseCode(t){return String(t||'').toUpperCase().replace(/[\s\-_.]/g,'');}
@@ -1783,7 +1811,10 @@ function regenerate(keepPage){
   drawPreview(); renderRecordUI(); renderCurrent();
   const note=sheets.find(sh=>sh.note); setStatus(note?note.note:'');
 }
-function setStatus(msg,err){const el=$('status');el.textContent=msg||'';el.className=err?'err':'';}
+const ISSUES_URL='https://github.com/udaysr71/ws-gh-pages/issues';
+/* report=true adds a link for reporting the problem */
+function setStatus(msg,err,report){const el=$('status');el.textContent=msg||'';el.className=err?'err':'';
+  if(report){const a=Object.assign(document.createElement('a'),{href:ISSUES_URL,target:'_blank',rel:'noopener',textContent:'report it on GitHub'});el.append(' If it keeps happening, ',a,'.');}}
 function drawPreview(){
   const [W,H]=PAPER[state.paper], cv=$('preview'), dpr=window.devicePixelRatio||1;
   const avail=Math.min(820,($('preview').closest('main').clientWidth||820)-32), cssW=Math.max(320,avail), cssH=cssW*H/W;
@@ -1816,19 +1847,10 @@ async function makePdf(){
     const fname=`${state.type}-${lvl.code}-${state.mode}-seed${state.seed}.pdf`;
     const buf=doc.output('arraybuffer');
     await saveFile(fname,buf);
-  }catch(e){setStatus('Could not build the PDF: '+(e&&e.message||e),true);}
+  }catch(e){setStatus('Could not build the PDF: '+(e&&e.message||e)+'.',true,true);}
   finally{btn.disabled=false;}
 }
-let downloadsNs;
 async function saveFile(name,buf,mime='application/pdf'){
-  if(typeof window.claude?.use==='function'){
-    if(downloadsNs===undefined){try{downloadsNs=await window.claude.use('downloads');}catch(e){downloadsNs=null;}}
-    if(downloadsNs){
-      try{await downloadsNs.save({filename:name,data:new Blob([buf],{type:mime})});setStatus('File saved.');}
-      catch(e){setStatus(e&&e.code==='declined'?'Download cancelled.':'Download not available here: '+(e&&e.message||e.code||e),e&&e.code!=='declined');}
-      return;
-    }
-  }
   const url=URL.createObjectURL(new Blob([buf],{type:mime}));
   const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),5000); setStatus('File downloaded.');
@@ -1842,10 +1864,10 @@ async function saveFile(name,buf,mime='application/pdf'){
    - Each marking is stored as a result for one sheet. A child's progress (right / wrong / streak per
      problem) is worked out by replaying those results in date order. Marking the same sheet again
      replaces its earlier result rather than counting twice.
-   - Storage: this browser's local storage always; on claude.ai also the person's private account store.
+   - Storage: this browser's local storage only. Nothing is sent anywhere; "Back up records" saves a file.
    ============================================================ */
 const LS_RECORDS='worksheet-records', LS_SHEETS='worksheet-sheets', MAX_SHEETS=600;
-let records={}, savedSheets={}, storeDoc=null, sheetCol=null, lsOk=true;
+let records={}, savedSheets={}, lsOk=true;
 const lsGet=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){lsOk=false;return null;}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){lsOk=false;return false;}};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -1896,11 +1918,9 @@ async function rememberSheets(list){
   const all=Object.values(savedSheets).sort((a,b)=>b.t-a.t);
   if(all.length>MAX_SHEETS){savedSheets={};all.slice(0,MAX_SHEETS).forEach(e=>savedSheets[e.code]=e);}
   lsSet(LS_SHEETS,savedSheets);
-  if(sheetCol){for(const sh of list){try{await sheetCol.doc(sh.code).set(savedSheets[sh.code]);}catch(e){}}}
 }
 async function findSheet(code){
   if(savedSheets[code])return savedSheets[code];
-  if(sheetCol){try{const d=await sheetCol.doc(code).get();if(d.exists){const e=JSON.parse(JSON.stringify(d.data()));savedSheets[code]=e;lsSet(LS_SHEETS,savedSheets);return e;}}catch(e){}}
   // last resort: the sheet on screen right now
   const onScreen=sheets.find(sh=>sh.code===code); if(onScreen)return sheetEntry(state,onScreen);
   return null;
@@ -1930,10 +1950,8 @@ function cleanRecords(){const o={};for(const [k,r] of Object.entries(records))o[
 async function persist(){
   const body={children:cleanRecords(),updated:Date.now(),version:2};
   const local=lsSet(LS_RECORDS,body);
-  let remote=true;
-  if(storeDoc){try{await storeDoc.set(body);}catch(e){remote=false;}}
-  if(!local&&!storeDoc)setStatus('This browser is not letting the page save. Use "Back up records" to keep a copy.',true);
-  return local||(storeDoc&&remote);
+  if(!local)setStatus('This browser is not letting the page save. Use "Back up records" to keep a copy.',true);
+  return local;
 }
 function loadRecords(obj){
   const out={}; for(const [k,r] of Object.entries((obj&&obj.children)||{})){if(r&&typeof r==='object')out[String(k).slice(0,40)]={facts:r.facts&&typeof r.facts==='object'?r.facts:{},results:Array.isArray(r.results)?r.results:[]};}
@@ -1944,30 +1962,16 @@ function fillChildren(){
   sel.innerHTML='<option value="">No child selected</option>'+Object.keys(records).sort().map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
   if(records[cur])sel.value=cur;
 }
+/* the page is static: everything is made and kept in this browser */
 function storeNote(){
-  $('storeNote').textContent=storeDoc?'Saved privately to your account and in this browser.'
-    :lsOk?'Saved in this browser. Use "Back up records" to move them to another device.'
+  $('storeNote').textContent=lsOk?'Saved in this browser only. Nothing is uploaded. Use "Back up records" to move them to another device.'
     :'This browser is not letting the page save. Use "Back up records" before you close the page.';
+  $('privacyNote').textContent='This page is static and runs entirely in your browser. Worksheets, PDFs and child progress never leave this device: no sign-up, no tracking, nothing uploaded.';
 }
 async function initStore(){
   records=loadRecords(lsGet(LS_RECORDS)); savedSheets=lsGet(LS_SHEETS)||{};
   if(typeof savedSheets!=='object'||Array.isArray(savedSheets))savedSheets={};
-  fillChildren(); storeNote(); renderRecordUI();
-  if(typeof window.claude?.use!=='function')return;
-  try{
-    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
-    if(!db||!user)return;
-    const uid=await user.id(); if(!uid)return;
-    const doc=db.collection('data/users/'+uid).doc('progress');
-    const snap=await Promise.race([doc.get(),new Promise(r=>setTimeout(()=>r('timeout'),10000))]);
-    if(snap==='timeout')return;
-    storeDoc=doc; sheetCol=doc.collection('sheets');
-    if(snap.exists){const remote=loadRecords(JSON.parse(JSON.stringify(snap.data())));
-      // keep any child that only exists locally
-      for(const [k,r] of Object.entries(records))if(!remote[k])remote[k]=r;
-      records=remote;}
-    await persist(); fillChildren(); storeNote(); regenerate(true);
-  }catch(e){storeDoc=null;sheetCol=null;}
+  regenerate(true); fillChildren(); storeNote(); renderRecordUI();
 }
 function fmtDate(t){try{return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});}catch(e){return '';}}
 function renderRecordUI(){
@@ -2129,8 +2133,7 @@ $('importRec').addEventListener('change',async e=>{ /* restore */
     setStatus(`Restored ${n} ${n===1?'child':'children'} and ${m} saved ${m===1?'sheet':'sheets'}. Children with the same name were replaced.`);
   }catch(err){setStatus('Could not read that file: '+err.message,true);}
 });
-/* Print: outside claude.ai the browser can print directly. Pages are rendered as images. */
-if(typeof window.claude?.use!=='function')$('printBtn').style.display='';
+/* Print: pages are rendered as images, then the browser's print dialog opens. */
 $('printBtn').addEventListener('click',async()=>{
   await rememberSheets(sheets);
   const [W,H]=PAPER[state.paper], k=8, area=$('printArea'); area.innerHTML='';
@@ -2208,7 +2211,7 @@ const GUIDE=[
    html:()=>`<div class="zoom"><canvas width="760" height="1075" data-e="stacked" data-level="A2" data-footer="1" data-mark="1"></canvas></div>
      <div class="mk-mock" id="gdMarks"></div>`},
   {tab:'Progress',title:'See what’s sticking',
-   text:()=>'A fact counts as known after two right answers in a row. Records stay in this browser, and you can back them up to a file.',
+   text:()=>'A fact is known after two right answers in a row. Everything stays in this browser, nothing is uploaded, and you can back it up to a file.',
    html:()=>{const facts=TYPES.numberline.levels[1].pool.slice(0,14), st=facts.map((f,i)=>i%5===2?'learning':i<8?'known':'unseen');
      const c=k=>st.filter(x=>x===k).length, pct=k=>c(k)/facts.length*100;
      return `<div class="gcard prog"><div class="who"><b>Maya</b><span>${escapeHtml(TYPES.numberline.levels[1].name)} · ${c('known')} known, ${c('learning')} learning, ${c('unseen')} to go</span></div>
