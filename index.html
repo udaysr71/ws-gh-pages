@@ -669,7 +669,11 @@ const PLACE_VALUE_LEVELS=[
    Picture sums: count, cross out, write the answer (within 10)
    ============================================================ */
 const COUNT_EMOJI=['🍎','⭐','🌸','❤️','🎈','🍬','🧁','🦋','🐟','🍓','🍐','🍋','⚽','🚗','🍪','🐥','🍊','🌼','🐞','🍩'];
-const PICTURE_LEVELS=MATH_LEVELS.filter(l=>l.range===10&&!l.families&&l.code!=='F3');
+/* Picture sums never use 0: an empty group of pictures can't be counted, and "0 + 5" would show a lone "+" */
+const PICTURE_LEVELS=MATH_LEVELS.filter(l=>l.range===10&&!l.families&&l.code!=='F3').map(l=>({...l,
+  name:l.name.replace('Adding 0 and 1','Adding 1').replace('Subtracting 0 and 1','Subtracting 1'),
+  why:l.code==='A1'?'Start with adding one more: count the group, then one more.':l.code==='S1'?'Start with taking one away: cross out one and count what is left.':l.why,
+  pool:l.pool.filter(f=>f.a>0&&f.b>0)}));
 const PV_WORD=(v,one,many)=>`${v} ${v===1?one:many}`;
 function pvWords(n){
   const h=Math.floor(n/100), t=Math.floor(n/10)%10, o=n%10;
@@ -796,7 +800,8 @@ function irItems(type,level,n,rng,rec){
   return {items:out.slice(0,n),note:`New for this child: ${unknown.slice(0,nU).map(itemText).join(', ')}`};
 }
 function blanksFor(word,mode,levelCode,tag){
-  const V='aeiou', idx=[...word].map((c,i)=>V.includes(c)?i:-1).filter(i=>i>=0);
+  let V='aeiou'; if(![...word].some(c=>V.includes(c)))V='y';   // cry, fly: y is the vowel
+  const idx=[...word].map((c,i)=>V.includes(c)?i:-1).filter(i=>i>=0);
   if(mode==='first-letter')return [0];
   if(mode==='last-letter')return [word.length-1];
   if(mode==='all-vowels')return idx;
@@ -829,6 +834,10 @@ function buildSheets(s){
   let out;
   try{out=buildSheetsInner(s);}finally{DECKS=null;DECK_RNG=null;}
   out.forEach(sh=>{sh.code=sheetCode(s.type,sh);});
+  // say so when a level has fewer different items than the sheet has spaces (we don't pad with repeats)
+  const want=itemsPerSheet(s), got=out.length?out[0].items.length:0;
+  if(got&&got<want&&!out[0].note){const w=isWords(s.type)?'words':'problems';
+    out[0].note=`This level has ${got} different ${w}, so each sheet has ${got} instead of ${want}. Choose a later level or Mixed practice for more.`;}
   return out;
 }
 /* ---------- Sheet codes ----------
@@ -1069,7 +1078,11 @@ function layoutVowel(ctx,s,sheet,W,H,isKey){
       txt(ctx,L,x,y0+2.9,{size:5.2,align:'center',weight:700});});
     y0+=12;}
   const items=sheet.items, R=Math.ceil(items.length/2), bottom=H-16, rowH=(bottom-y0)/R, colW=(W-2*MARGIN)/2;
-  const pic=Math.min(rowH*0.82,26), size=Math.min(rowH*0.42,10.5);
+  const pic=Math.min(rowH*0.82,26);
+  let size=Math.min(rowH*0.42,10.5);
+  { const room=colW-pic-12, longest=items.reduce((m,it)=>Math.max(m,it.word.length),1);
+    const per=measure(ctx,'m',size)*1.05+size*0.08;            // widest slot per letter at this size
+    if(per*longest>room)size*=room/(per*longest); }
   items.forEach((it,i)=>{
     const col=Math.floor(i/R), row=i%R, x=MARGIN+col*colW+3, cy=y0+rowH*(row+0.5);
     picture(ctx,it,x,cy-pic/2,pic,o.bw);
@@ -1133,8 +1146,8 @@ function layoutPronoun(ctx,s,sheet,W,H,isKey){
   items.forEach((it,i)=>{
     const cy=y0+rowH*(i+0.5), base=cy+size*0.36;
     ctx.save(); if(o.bw)ctx.filter='grayscale(1)';
-    font(ctx,(it.n>1?pic*0.55:pic*0.82),{fam:EMOJI});ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';
-    if(it.n>1){const q=pic*0.3;[[-q,-q*0.6],[q,-q*0.6],[0,q*0.75]].forEach(([dx,dy])=>ctx.fillText(it.pic,px+pic/2+dx,cy+dy));}
+    font(ctx,(it.n>1?pic*0.46:pic*0.82),{fam:EMOJI});ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';
+    if(it.n>1){const q=pic*0.27;[[-q,-q*0.62],[q,-q*0.62],[0,q*0.95]].forEach(([dx,dy])=>ctx.fillText(it.pic,px+pic/2+dx,cy+dy));}
     else ctx.fillText(it.pic,px+pic/2,cy+pic*0.04);
     ctx.restore();
     ln(ctx,blankX,base+1,blankX+blankW,base+1,0.4);
@@ -1229,10 +1242,12 @@ function layoutPlaceValue(ctx,s,sheet,W,H,isKey){
     const ax=MARGIN+(c+1)*colW-ansW-4, size=Math.min(boxS*0.55,9);
     txt(ctx,'=',ax-6,cy+2.2,{size:7,align:'center',weight:700});
     if(o.answer==='parts'){
-      const parts=hund?[['h',Math.floor(it.n/100)],['t',Math.floor(it.n/10)%10],['o',it.n%10]]:[['t',Math.floor(it.n/10)],['o',it.n%10]];
+      const parts=hund?[['hundreds',Math.floor(it.n/100)],['tens',Math.floor(it.n/10)%10],['ones',it.n%10]]:[['tens',Math.floor(it.n/10)],['ones',it.n%10]];
       const bw=(ansW-(parts.length-1)*2)/parts.length;
       parts.forEach(([lab,v],k)=>{const bx=ax+k*(bw+2);rect(ctx,bx,cy-boxS/2,bw,boxS*0.8,0.45,'#222',1);
-        txt(ctx,lab,bx+bw/2,cy+boxS/2+3,{size:3.2,align:'center',color:'#555'});
+        // full words when every label fits, otherwise H / T / O for all of them (never a mix)
+        const fits=parts.every(([l])=>measure(ctx,l,3.6)<=bw+1), L=fits?lab:lab[0].toUpperCase();
+        txt(ctx,L,bx+bw/2,cy+boxS/2+3.6,{size:fits?3.6:4,align:'center',color:'#444',weight:fits?400:700});
         if(isKey)txt(ctx,String(v),bx+bw/2,cy+size*0.2,{size:size*0.9,align:'center',color:KEY_INK,weight:700});});
     } else {
       rect(ctx,ax,cy-boxS/2,ansW,boxS,0.5,'#222',1);
@@ -1272,7 +1287,7 @@ function drawPics(ctx,it,x,y,w,h,isKey,bw,perRow){
     ctx.fillText(it.pic,px,py+cell*0.04); pos.push([px,py]);
   }
   ctx.restore();
-  if(add&&!perRow&&it.b){const gx=x+(it.a+gapGroup/2)*cell;txt(ctx,'+',gx,y+h/2+2,{size:Math.min(cell*0.6,6),align:'center',weight:700,color:'#555'});}
+  if(add&&!perRow&&it.b){const gx=x+(it.a+gapGroup/2)*cell, ps=Math.min(cell*0.6,6);txt(ctx,'+',gx,y+cell/2+ps*0.36,{size:Math.min(cell*0.6,6),align:'center',weight:700,color:'#555'});}
   if(isKey&&!add){ctx.strokeStyle=KEY_INK;ctx.lineWidth=Math.max(0.35,cell*0.05);ctx.lineCap='round';
     for(let k=total-it.b;k<total;k++){const [px,py]=pos[k], d=cell*0.36;ctx.beginPath();ctx.moveTo(px-d,py-d);ctx.lineTo(px+d,py+d);ctx.moveTo(px+d,py-d);ctx.lineTo(px-d,py+d);ctx.stroke();}}
   return Math.ceil(total/cols)*cell;
@@ -1311,9 +1326,9 @@ function layoutPictures(ctx,s,sheet,W,H,isKey){
     items.forEach((it,i)=>{
       const top=y0+i*rowH, cy=top+rowH/2;
       if(i)ln(ctx,MARGIN,top,W-MARGIN,top,0.3,'#888');
-      ctx.fillStyle='#111';ctx.beginPath();ctx.arc(MARGIN+5,cy,Math.min(2.8,rowH*0.25),0,Math.PI*2);ctx.fill();
-      txt(ctx,String(i+1),MARGIN+5,cy+1.05,{size:3,align:'center',color:'#fff',weight:700});
-      drawPics(ctx,it,MARGIN+10,top+rowH*0.12,W-2*MARGIN-eqW-16,rowH*0.76,isKey,o.bw,0);
+      ctx.fillStyle='#111';ctx.beginPath();ctx.arc(MARGIN+5.5,cy,Math.min(3.8,rowH*0.3),0,Math.PI*2);ctx.fill();
+      txt(ctx,String(i+1),MARGIN+5.5,cy+1.4,{size:Math.min(4,rowH*0.32),align:'center',color:'#fff',weight:700});
+      drawPics(ctx,it,MARGIN+12,top+rowH*0.12,W-2*MARGIN-eqW-16,rowH*0.76,isKey,o.bw,0);
       eqBoxes(ctx,it,W-MARGIN-3,cy,bs,isKey,true);
     });
   }
