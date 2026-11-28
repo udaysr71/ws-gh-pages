@@ -681,6 +681,20 @@ function pvWords(n){
           :`${PV_WORD(t,'ten','tens')} and ${PV_WORD(o,'one','ones')}`;
 }
 
+/* ============================================================
+   Number chart: fill in the missing numbers
+   ============================================================ */
+const chartPool=(lo,hi)=>{const p=[];for(let n=lo;n<=hi;n++)p.push({id:`hc:${n}`,n});return p;};
+const CHART_LEVELS=[
+  {code:'C1',name:'1 to 20',lo:1,hi:20,copies:4,why:'Two rows of ten. Read the row aloud and say the missing number.'},
+  {code:'C2',name:'1 to 50',lo:1,hi:50,copies:2,why:'Five rows. Notice that every number in a column ends in the same digit.'},
+  {code:'C3',name:'1 to 100',lo:1,hi:100,why:'The full hundred chart, like the original sheet. Down a column is "ten more".'},
+  {code:'C4',name:'101 to 200',lo:101,hi:200,why:'The same patterns with three-digit numbers.'},
+];
+CHART_LEVELS.forEach(l=>{l.pool=chartPool(l.lo,l.hi);l.range=0;l.rowPools=[];for(let i=0;i<l.pool.length;i+=10)l.rowPools.push(l.pool.slice(i,i+10));});
+const CHART_MISSING={few:0.25,half:0.5,most:0.75};
+const ONE_MODE_ONLY=t=>t==='placement'||t==='chart';   // sheets whose layout needs a single level (no mixing)
+
 const TYPES={
   numberline:{levels:MATH_LEVELS},
   stacked:{levels:MATH_LEVELS},
@@ -691,6 +705,7 @@ const TYPES={
   pictures:{levels:PICTURE_LEVELS},
   neighbours:{levels:NEIGHBOUR_LEVELS},
   placevalue:{levels:PLACE_VALUE_LEVELS},
+  chart:{levels:CHART_LEVELS},
   placement:{levels:PLACE_LEVELS},
 };
 const MODE_WHY={
@@ -749,6 +764,11 @@ function reviewPool(type,level){
   REVIEW_CACHE.set(ck,out); return out;
 }
 function focusedItems(type,level,n,rng){
+  if(level.rowPools){   // number chart: the same number of gaps in every row, each row dealt from its own deck
+    const copies=level.copies||1, per=Math.round(n/(level.rowPools.length*copies)), out=[];
+    for(let c=0;c<copies;c++)level.rowPools.forEach(rp=>drawFromPool(rp,per,rng).forEach(it=>out.push({...it,copy:c})));
+    return out;
+  }
   if(level.families){
     const out=[];
     while(out.length<n)out.push(...drawFromPool(level.families,1,rng)[0]);
@@ -816,6 +836,7 @@ function itemsPerSheet(s){
   if(s.type==='match')return o.rows;
   if(s.type==='pronoun')return o.rows;
   if(s.type==='scramble')return o.rows;
+  if(s.type==='chart'){const l=CHART_LEVELS.find(x=>x.code===s.level)||CHART_LEVELS[0];return Math.round(10*(CHART_MISSING[o.missing]||0.5))*Math.ceil((l.hi-l.lo+1)/10)*(l.copies||1);}
   if(s.type==='neighbours')return o.style==='strips'?o.rows*3:o.rows*2;
   if(s.type==='placevalue')return o.format!=='blocks'?o.rows:(s.level==='B3'?o.rows:o.rows*2);
   if(s.type==='pictures')return o.style==='cards'?o.rows*3:o.rows;
@@ -824,6 +845,7 @@ function itemsPerSheet(s){
 function itemText(it){
   if(it.id&&it.id.startsWith('nb:'))return `${it.n-1}, ${it.n}, ${it.n+1}`;
   if(it.id&&it.id.startsWith('pv:'))return String(it.n);
+  if(it.id&&it.id.startsWith('hc:'))return String(it.n);
   if(it.pr)return '___ '+it.rest;
   if(it.word)return it.word;
   if(it.N)return `${it.t} (0–${it.N})`;
@@ -847,7 +869,7 @@ function buildSheets(s){
 const CODE_ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 function fnv1a(str,h){h=h>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
 function sheetSignature(type,sheet){
-  return [type,sheet.level.code,sheet.items.map(it=>[it.id,it.jumble||'',it.pic||'',(it.blanks||[]).join('.'),(it.show||[]).join('')].join(':')).join(','),(sheet.order||[]).join('.')].join('|');
+  return [type,sheet.level.code,sheet.items.map(it=>[it.id+(it.copy?'#'+it.copy:''),it.jumble||'',it.pic||'',(it.blanks||[]).join('.'),(it.show||[]).join('')].join(':')).join(','),(sheet.order||[]).join('.')].join('|');
 }
 function sheetCode(type,sheet){
   const sig=sheetSignature(type,sheet);
@@ -862,6 +884,7 @@ function buildSheetsInner(s){
   const n=itemsPerSheet(s), sheets=[];
   const dress=items=>items.map(it=>it.word?{...it,blanks:blanksFor(it.word,s.opts.blank||'auto',level.code,it.tag)}:it);
   const finish=(sheet,rng)=>{
+    if(s.type==='chart'){sheet.items=sheet.items.slice().sort((a,b)=>(a.copy-b.copy)||(a.n-b.n));return sheet;}
     if(s.type==='pictures'){let prev='';sheet.items=sheet.items.map(it=>{let e;do{e=COUNT_EMOJI[Math.floor(rng()*COUNT_EMOJI.length)];}while(e===prev);prev=e;return {...it,pic:e};});return sheet;}
     if(s.type==='placevalue'&&s.opts.format==='match'){
       const u=sheet.items; let order=u.map((_,i)=>i);
@@ -884,7 +907,7 @@ function buildSheetsInner(s){
       if(order.some((v,i)=>v===i))order=u.map((_,i)=>(i+1)%u.length);}
     sheet.items=u; sheet.order=order; return sheet;
   };
-  if(s.mode==='weekly'&&s.type!=='placement'){
+  if(s.mode==='weekly'&&!ONE_MODE_ONLY(s.type)){
     const shares=[1,0.6,0.4,0.6,0.5];
     for(let d=0;d<5;d++){const rng=mulberry32(s.seed*7919+d*104729+1);
       sheets.push(finish({items:dress(d===0?focusedItems(s.type,level,n,rng):mixedItems(s.type,level,n,shares[d],rng)),label:`Day ${d+1}`,level},rng));}
@@ -892,8 +915,8 @@ function buildSheetsInner(s){
   }
   for(let i=0;i<s.count;i++){
     const rng=mulberry32(s.seed*7919+i*104729+1); let items, note='';
-    if(s.mode==='mixed'&&s.type!=='placement')items=mixedItems(s.type,level,n,0.7,rng);
-    else if(s.mode==='ir'&&s.type!=='placement'&&currentRecord()){const r=irItems(s.type,level,n,rng,currentRecord());items=r.items;note=r.note;}
+    if(s.mode==='mixed'&&!ONE_MODE_ONLY(s.type))items=mixedItems(s.type,level,n,0.7,rng);
+    else if(s.mode==='ir'&&!ONE_MODE_ONLY(s.type)&&currentRecord()){const r=irItems(s.type,level,n,rng,currentRecord());items=r.items;note=r.note;}
     else items=focusedItems(s.type,level,n,rng);
     sheets.push(finish({items:dress(items),label:`Sheet ${i+1}`,level,note},rng));
   }
@@ -930,6 +953,7 @@ function defaultTitle(s,level){
   if(s.type==='vowel')return 'Finish the Words';
   if(s.type==='match')return 'Match the Picture to the Word';
   if(s.type==='scramble')return 'Spelling Test';
+  if(s.type==='chart')return `Numbers ${level.lo} to ${level.hi}`;
   if(s.type==='neighbours')return {before:'What Comes Before?',after:'What Comes After?',beforeafter:'Before and After',strips:'Before, Between and After'}[s.opts.style];
   if(s.type==='placevalue')return {match:'Match the Number',compose:'Build the Number',decompose:'Break the Number Apart'}[s.opts.format]||'Place Value: How Much?';
   if(s.type==='pictures')return level.op==='+'?'Picture Addition':level.op==='-'?'Picture Subtraction':'Picture Sums';
@@ -945,6 +969,7 @@ function defaultInstr(s,level){
     return 'Say the word. Write the missing vowel.';}
   if(s.type==='match')return 'Read each word. Draw a line from the picture to its word.';
   if(s.type==='scramble')return 'Unscramble the letters and write the word.';
+  if(s.type==='chart')return 'Fill in the missing numbers.';
   if(s.type==='neighbours')return {before:'Write the number that comes just before.',after:'Write the number that comes just after.',beforeafter:'Write the numbers that come just before and just after.',strips:'Fill in the missing numbers.'}[s.opts.style];
   if(s.type==='placevalue'&&s.opts.format==='compose')return 'Write the number made by the '+(level.code==='B3'?'hundreds, tens and ones.':'tens and ones.');
   if(s.type==='placevalue'&&s.opts.format==='decompose')return 'Look at the number. Write how many '+(level.code==='B3'?'hundreds, tens and ones.':'tens and ones.');
@@ -1381,6 +1406,27 @@ function layoutPVTable(ctx,s,sheet,W,H,isKey){
   });
   drawFooter(ctx,s,sheet,W,H,isKey);
 }
+/* ---------- Layout M: number chart ---------- */
+function layoutChart(ctx,s,sheet,W,H,isKey){
+  const y0=drawHeader(ctx,s,sheet,W,H,isKey)+4, o=s.opts, l=sheet.level, rows=Math.ceil((l.hi-l.lo+1)/10), copies=l.copies||1;
+  const gap=copies>1?12:0, avail=H-24-y0-(copies-1)*gap;
+  const cell=Math.min((W-2*MARGIN)/10,avail/(rows*copies)), x0=(W-cell*10)/2;
+  const size=Math.min(cell*(l.hi>=100?0.34:0.4),8.5);
+  for(let cp=0;cp<copies;cp++){
+    const blank=new Set(sheet.items.filter(it=>(it.copy||0)===cp).map(it=>it.n)), yc=y0+cp*(rows*cell+gap);
+    for(let r=0;r<rows;r++)for(let c=0;c<10;c++){
+      const n=l.lo+r*10+c, x=x0+c*cell, y=yc+r*cell; if(n>l.hi)continue;
+      if(o.shade&&c===9){ctx.fillStyle='#eef2f8';ctx.fillRect(x,y,cell,cell);}
+      if(!blank.has(n))txt(ctx,String(n),x+cell/2,y+cell/2+size*0.36,{size,align:'center'});
+      else if(isKey)txt(ctx,String(n),x+cell/2,y+cell/2+size*0.36,{size,align:'center',color:KEY_INK,weight:700});
+    }
+    ctx.strokeStyle='#222';ctx.lineWidth=0.35;
+    for(let r=0;r<=rows;r++){ctx.beginPath();ctx.moveTo(x0,yc+r*cell);ctx.lineTo(x0+10*cell,yc+r*cell);ctx.stroke();}
+    for(let c=0;c<=10;c++){ctx.beginPath();ctx.moveTo(x0+c*cell,yc);ctx.lineTo(x0+c*cell,yc+rows*cell);ctx.stroke();}
+    ctx.lineWidth=0.7;ctx.strokeRect(x0,yc,10*cell,rows*cell);
+  }
+  drawFooter(ctx,s,sheet,W,H,isKey);
+}
 /* ---------- Layout K: match numbers to tens and ones ---------- */
 function layoutPVMatch(ctx,s,sheet,W,H,isKey){
   const y0=drawHeader(ctx,s,sheet,W,H,isKey)+2, o=s.opts, items=sheet.items, n=items.length, bottom=H-16, rowH=(bottom-y0)/n;
@@ -1398,7 +1444,7 @@ function layoutPVMatch(ctx,s,sheet,W,H,isKey){
     sheet.order.forEach((src,j)=>{ctx.beginPath();ctx.moveTo(dotL+1.5,rowY(src));ctx.lineTo(dotR-1.5,rowY(j));ctx.stroke();});}
   drawFooter(ctx,s,sheet,W,H,isKey);
 }
-const LAYOUTS={numberline:layoutNumberLine,stacked:layoutStacked,vowel:layoutVowel,match:layoutMatch,pronoun:layoutPronoun,scramble:layoutScramble,pictures:layoutPictures,neighbours:layoutNeighbours,placevalue:(ctx,s,sh,W,H,k)=>s.opts.format==='match'?layoutPVMatch(ctx,s,sh,W,H,k):(s.opts.format==='compose'||s.opts.format==='decompose')?layoutPVTable(ctx,s,sh,W,H,k):layoutPlaceValue(ctx,s,sh,W,H,k),placement:layoutPlacement};
+const LAYOUTS={numberline:layoutNumberLine,stacked:layoutStacked,vowel:layoutVowel,match:layoutMatch,pronoun:layoutPronoun,scramble:layoutScramble,pictures:layoutPictures,chart:layoutChart,neighbours:layoutNeighbours,placevalue:(ctx,s,sh,W,H,k)=>s.opts.format==='match'?layoutPVMatch(ctx,s,sh,W,H,k):(s.opts.format==='compose'||s.opts.format==='decompose')?layoutPVTable(ctx,s,sh,W,H,k):layoutPlaceValue(ctx,s,sh,W,H,k),placement:layoutPlacement};
 const PAPER={A4:[210,297],Letter:[215.9,279.4]};
 function renderPage(ctx,s,page,W,H){
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
@@ -1424,6 +1470,7 @@ const LAYOUT_DEFAULTS={
   pictures:{style:'rows',rows:10,bw:false},
   placevalue:{format:'blocks',rows:5,answer:'number',colour:true,example:true},
   scramble:{rows:10,case:'upper',pics:true,first:false,slots:'lines',colour:true,bw:false},
+  chart:{missing:'half',shade:true},
   placement:{rows:8},
 };
 const STYLE_GRID={plain:[5,4],boxed:[6,5],drill:[6,5]};
@@ -1435,6 +1482,7 @@ let sheets=[],pages=[],pageIdx=0;
 const GALLERY=[
   {group:'Counting and numbers',items:[
     {id:'neighbours',type:'neighbours',level:'N3',name:'Before, after and between',desc:'☐ 66 and 45 ☐ 47'},
+    {id:'chart',type:'chart',level:'C3',name:'Number chart',desc:'Fill in the missing numbers'},
     {id:'placement',type:'placement',level:'P1',name:'Where does it go?',desc:'Mark numbers on a line'},
   ]},
   {group:'Place value',items:[
@@ -1560,6 +1608,9 @@ function layoutControls(){
     h+=sel('case','Letters',[['lower','lowercase'],['upper','UPPERCASE']]);
     h+=`<div class="opt">${chk('bw','Black and white pictures')}</div>`;
     h+=`<p class="hint">For children who can't read yet, use 3 or 4 pairs and read the words aloud.</p>`;}
+  if(t==='chart'){h+=sel('missing','How many numbers are missing',[['few','A few (about 1 in 4)'],['half','About half, like the original'],['most','Most (about 3 in 4)']]);
+    h+=`<div class="opt">${chk('shade','Shade the column of tens (10, 20, 30…)')}</div>`;
+    h+=`<p class="hint">Start with a few missing. Children can use the numbers around a gap, and "ten more" down a column.</p>`;}
   if(t==='placement'){h+=nums(num('rows','Rows',4,12));}
   const box=$('layoutOpts'); box.innerHTML=h;
   box.querySelectorAll('input[type=radio]').forEach(el=>el.addEventListener('change',()=>setOpt(el.dataset.k,el.value)));
@@ -1571,7 +1622,7 @@ function layoutControls(){
   }));
 }
 function syncModeUI(){
-  const placement=state.type==='placement';
+  const placement=ONE_MODE_ONLY(state.type);
   if(placement)state.mode='focused';
   $('modeSeg').querySelectorAll('input').forEach(i=>{i.disabled=placement&&i.value!=='focused';i.checked=i.value===state.mode;});
   $('countWrap').style.display=state.mode==='weekly'?'none':'';
@@ -1697,6 +1748,8 @@ function itemQA(type,it,opts){
     if(f==='compose')return {q:pvWords(it.n),a:String(it.n)};
     return {q:`blocks: ${parts}`,a:String(it.n)};}
   if(type==='placement')return {q:`${it.t} on a 0 to ${it.N} line`,a:`mark at ${it.t}`};
+  if(type==='chart'){const l=CHART_LEVELS.find(x=>x.code===(opts&&opts._level))||CHART_LEVELS.find(x=>x.pool.some(p=>p.id===it.id))||CHART_LEVELS[0], k=it.n-l.lo;
+    return {q:`${(l.copies||1)>1?`Chart ${(it.copy||0)+1}, `:''}row ${Math.floor(k/10)+1}, box ${k%10+1}`,a:String(it.n)};}
   return {q:itemText(it),a:''};
 }
 function entryName(type,opts){const e=ENTRIES.find(x=>x.type===type&&(!x.opts||!x.opts.format||x.opts.format===(opts&&opts.format)))||ENTRIES.find(x=>x.type===type);return e?e.name:type;}
@@ -1711,7 +1764,7 @@ function readingOrder(s,n){
 function sheetEntry(s,sheet){
   return {code:sheet.code,t:Date.now(),type:s.type,name:entryName(s.type,s.opts),level:sheet.level.code,levelName:sheet.level.name,
     label:sheet.label,mode:s.mode,child:currentChild(),seed:s.seed,
-    items:readingOrder(s,sheet.items.length).map(i=>sheet.items[i]).map(it=>({id:it.id,...itemQA(s.type,it,s.opts)}))};
+    items:readingOrder(s,sheet.items.length).map(i=>sheet.items[i]).map(it=>({id:it.id,...itemQA(s.type,it,{...s.opts,_level:sheet.level.code})}))};
 }
 /* Save every worksheet in the pack (called on Print and Download PDF, and when marking the sheet on screen). */
 async function rememberSheets(list){
