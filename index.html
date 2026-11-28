@@ -49,14 +49,19 @@
   button,input,select{font:inherit;color:inherit}
   input[type=radio],input[type=checkbox]{width:var(--tick);height:var(--tick);margin:0;accent-color:var(--ink);flex:0 0 auto}
   :focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:var(--r-ctl)}
-  .app{display:grid;grid-template-columns:400px 1fr;height:100vh}
+  .app{display:grid;grid-template-columns:400px 1fr;grid-template-rows:auto 1fr;height:100vh}
+
+  /* ---------- Top bar ---------- */
+  .topbar{grid-column:1/-1;display:flex;align-items:center;gap:var(--s3);min-height:64px;padding:var(--s2) var(--s5);background:#fff;border-bottom:1px solid var(--line)}
+  .topbar .spacer{flex:1}
+  .brand{display:flex;align-items:center;gap:var(--s3);min-width:0}
+  .brand p{margin:0;color:var(--muted);font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand h1{white-space:nowrap;font-size:var(--fs-group)}
 
   /* ---------- Sidebar ---------- */
   aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:var(--s5) var(--s5) 64px}
-  .brand{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s6)}
   .brand svg{flex:0 0 auto}
   h1{font:600 var(--fs-title)/1.15 var(--display);margin:0}
-  .brand p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.35}
   .step{margin:0 0 var(--s6)}
   .step-h{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3);font:600 var(--fs-step)/1.2 var(--display)}
   .step-n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font:600 14px/1 var(--display)}
@@ -87,7 +92,7 @@
   .lv:has(input:checked){background:var(--hi-soft);box-shadow:inset 3px 0 0 var(--hi)}
 
   /* segmented control */
-  .seg{display:grid;grid-template-columns:repeat(4,1fr);border:1.5px solid var(--line-2);border-radius:var(--r-ctl);overflow:hidden}
+  .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--line-2);border-radius:var(--r-ctl);overflow:hidden}
   .seg label{position:relative;display:grid;place-items:center;min-height:var(--h-ctl);padding:var(--s1) 6px;text-align:center;line-height:1.2;cursor:pointer;border-left:1px solid var(--line)}
   .seg label:first-child{border-left:0}
   .seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -113,6 +118,8 @@
   .btn.primary:hover{background:var(--ink-2);color:#fff}
   .btn:disabled{opacity:.45;cursor:default}
   .btn.small{min-height:var(--h-ctl-sm);padding:0 var(--s3);font-size:var(--fs-sm)}
+  .btn.round{width:var(--h-ctl);padding:0}
+  .btn.round svg{display:block}
 
   /* option groups (radio cards) and toggles */
   .opt{margin:var(--s4) 0 0}
@@ -148,7 +155,6 @@
     padding:var(--s2);margin-bottom:var(--s3);background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:var(--r-box)}
   .toolbar .spacer{flex:1}
   .pager{display:flex;align-items:center;gap:var(--s1)}
-  .pager .btn{width:var(--h-ctl);padding:0;font-size:20px}
   .pagelabel{min-width:170px;text-align:center;font-size:var(--fs-sm)}
   .pagelabel b{font-weight:700}
   .pagelabel .muted{color:var(--muted)}
@@ -158,8 +164,10 @@
   canvas{display:block}
 
   /* ---------- Gallery dialog ---------- */
-  dialog#gallery{width:min(980px,94vw);max-height:90vh;overflow:hidden;flex-direction:column;border:0;border-radius:16px;padding:0;color:var(--text);box-shadow:0 20px 60px rgba(20,30,70,.35)}
-  dialog#gallery[open]{display:flex}
+  dialog.sheet{border:0;border-radius:16px;padding:0;color:var(--text);overflow:hidden;flex-direction:column;box-shadow:0 20px 60px rgba(20,30,70,.35)}
+  dialog.sheet[open]{display:flex}
+  dialog.sheet::backdrop{background:rgba(24,32,58,.55)}
+  dialog#gallery{width:min(980px,94vw);max-height:90vh}
   /* keep the scroll area clear of the dialog's rounded bottom corners */
   dialog#gallery{background:var(--paper-bg);padding-bottom:14px}
   dialog#markDlg{padding-bottom:14px}
@@ -179,12 +187,10 @@
   .tile canvas{width:100%;aspect-ratio:210/297;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
   .tile b,.tile span{padding:0 var(--s1)}
   .tile[aria-pressed=true]{border:2.5px solid var(--ink);background:var(--hi-soft)}
-  .tile[aria-pressed=true]::after{content:"✓ Selected";position:absolute;top:-11px;right:10px;padding:3px 9px;border-radius:999px;background:var(--hi);color:#2b2300;font-size:var(--fs-code);font-weight:700}
+  .tile[aria-pressed=true]::after{content:"✓ Selected";position:absolute;top:-11px;right:10px;padding:3px 9px;box-shadow:0 0 0 2px #fff;border-radius:999px;background:var(--hi);color:#2b2300;font-size:var(--fs-code);font-weight:700}
 
   /* ---------- Mark a sheet ---------- */
-  dialog#markDlg{width:min(720px,96vw);max-height:92vh;overflow:hidden;border:0;border-radius:16px;padding:0;color:var(--text);box-shadow:0 20px 60px rgba(20,30,70,.35);display:none;flex-direction:column}
-  dialog#markDlg[open]{display:flex}
-  dialog#markDlg::backdrop{background:rgba(24,32,58,.55)}
+  dialog#markDlg{width:min(720px,96vw);max-height:92vh}
   #markDlg > section{overflow:auto;overscroll-behavior:contain}
   #mkSheet{display:flex;flex-direction:column;min-height:0;flex:1}
   #mkSheet[hidden]{display:none}
@@ -192,6 +198,8 @@
   .mk-body{padding:var(--s4) var(--s5) var(--s5)}
   .mk-h{font:600 var(--fs-step)/1.2 var(--display);margin:var(--s5) 0 var(--s2)}
   .mk-title{font:600 var(--fs-group)/1.25 var(--display);margin:var(--s2) 0 0}
+  ::placeholder{color:#8f96a3;opacity:1}
+  .code-in::placeholder{font-weight:400}
   .code-in{flex:1;min-width:180px;font-size:22px!important;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
   .err{color:var(--warn);font-size:var(--fs-sm);margin:var(--s2) 0 0;padding:var(--s2) var(--s3);border-left:3px solid var(--warn);background:#fdf1ee;border-radius:0 var(--r-ctl) var(--r-ctl) 0}
   #markScreenBtn{margin-top:var(--s3)}
@@ -220,6 +228,97 @@
   .mk-foot .hint{margin:2px 0 0}
   .btn.wide{width:100%}
   @media (max-width:560px){.mrow{flex-wrap:wrap}.mbtns{width:100%}.mb{flex:1}}
+  /* ---------- How it works: index-card tabs over a squared-paper board ---------- */
+  dialog#guide{width:min(1080px,96vw);max-height:94vh}
+  .gd-body{overflow:auto;overscroll-behavior:contain;padding:var(--s5) var(--s5) var(--s4)}
+  .gtabs{display:flex;gap:4px;padding:0 var(--s3);overflow-x:auto;scrollbar-width:none;position:relative;z-index:1}
+  .gtabs::-webkit-scrollbar{display:none}
+  .gtabs button{display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--h-ctl);padding:0 var(--s4);flex:0 0 auto;cursor:pointer;
+    border:1.5px solid var(--line-2);border-bottom:0;border-radius:10px 10px 0 0;background:#e9edf5;color:var(--muted);font-weight:700;margin-top:6px}
+  .gtabs button .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--muted);font:600 12.5px/1 var(--display)}
+  .gtabs button:hover{background:#f3f6fb;color:var(--text)}
+  .gtabs button[aria-selected=true]{background:var(--paper-bg);color:var(--text);margin-top:0;min-height:50px;box-shadow:inset 0 4px 0 var(--hi);margin-bottom:-1.5px}
+  .gtabs button[aria-selected=true] .n{background:var(--ink);color:#fff}
+  .gtabs button:focus-visible{outline-offset:-4px}
+  .gd-stage{position:relative;height:clamp(300px,50vh,500px);border:1.5px solid var(--line-2);border-radius:12px;overflow:hidden;touch-action:pan-y;
+    background-color:var(--paper-bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+  .scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4%;padding:40px 6% 32px;
+    opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s}
+  .scene.on{opacity:1;visibility:visible;transition:opacity .35s ease}
+  .gsheet{height:100%;aspect-ratio:210/297;background:#fff;box-shadow:0 1px 2px rgba(31,58,147,.12),0 8px 22px rgba(31,58,147,.12);flex:0 0 auto;position:relative}
+  .gsheet canvas{width:100%;height:100%}
+  .taped::before{content:"";position:absolute;top:-10px;left:50%;width:34%;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,216,74,.78);z-index:2;
+    box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .gcard{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:var(--s4);font-size:var(--fs-md);box-shadow:0 8px 22px rgba(31,58,147,.08)}
+  .gcard h4{margin:0 0 var(--s2);font:600 var(--fs-sm)/1.2 var(--display);color:var(--muted)}
+  .gd-foot{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s4) var(--s5);flex-wrap:wrap;margin-top:var(--s4)}
+  .gd-cap{flex:1 1 420px;max-width:640px}
+  .gd-step{font-size:var(--fs-sm);color:var(--muted)}
+  .gd-cap h3{margin:2px 0 var(--s1);font:600 var(--fs-group)/1.25 var(--display)}
+  .gd-cap p{margin:0;color:#3b4150;line-height:1.5}
+  .gd-nav{display:flex;gap:var(--s2);flex:0 0 auto;margin-top:var(--s5)}
+
+  /* scene 1: fan of sheets */
+  .fan{position:relative;height:100%;width:100%}
+  .fan .gsheet{position:absolute;left:50%;top:0;transform-origin:50% 130%}
+  /* scene 2: levels */
+  .lvl-mock{width:min(290px,33%);padding:var(--s2)}
+  .lvl-mock h4{padding:var(--s2) var(--s2) 0}
+  .lvl-mock .r{display:flex;align-items:center;gap:var(--s2);min-height:36px;padding:0 var(--s2);border-radius:var(--r-ctl);font-size:var(--fs-sm)}
+  .lvl-mock .r i{width:16px;height:16px;border-radius:50%;border:1.5px solid #8f96a3;flex:0 0 auto;background:#fff}
+  .lvl-mock .r.on{background:var(--hi-soft);box-shadow:inset 3px 0 0 var(--hi);font-weight:700}
+  .lvl-mock .r.on i{border:5px solid var(--ink)}
+  .lvl-mock .r small{margin-left:auto;color:var(--muted);font-size:var(--fs-code);font-weight:400}
+  .lvl-why{max-width:250px;font-size:var(--fs-sm);line-height:1.45;color:#3b4150;border-left:3px solid var(--hi);border-radius:0 12px 12px 0}
+  /* scene 3: practice modes */
+  .modes{width:min(620px,100%);display:flex;flex-direction:column;gap:var(--s3)}
+  .modes .m{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:var(--s3)}
+  .modes .m b{font-weight:700;font-size:var(--fs-md)}
+  .modes .dots{display:flex;gap:6px}
+  .modes .dots i{width:22px;height:22px;border-radius:5px;background:var(--ink)}
+  .modes .dots i.e{background:#d9822b}.modes .dots i.k{background:var(--ok)}
+  .modes .dots i.gap{width:10px;background:none}
+  .modes .key{display:flex;gap:var(--s4);flex-wrap:wrap;font-size:var(--fs-sm);color:var(--muted);margin-top:var(--s1);padding-left:142px}
+  .modes .key span{display:inline-flex;align-items:center;gap:6px}
+  .modes .key i{width:12px;height:12px;border-radius:3px;background:var(--ink)}
+  /* scene 4: pack */
+  .deck{position:relative;height:100%;aspect-ratio:1.25}
+  .deck .gsheet{position:absolute;top:0}
+  .pack-ctl{display:flex;flex-direction:column;gap:var(--s3);align-items:flex-start}
+  .pack-ctl .stepper{background:#fff}
+  /* scene 5: print */
+  .gwrap{position:relative;height:88%}
+  .tag{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%) rotate(-2deg);padding:3px 12px;background:var(--hi);color:#2b2300;font-size:var(--fs-code);font-weight:700;white-space:nowrap;z-index:2}
+  /* scene 6: mark */
+  .zoom{height:100%;aspect-ratio:1.05;overflow:hidden;position:relative;background:#fff;box-shadow:0 1px 2px rgba(31,58,147,.12),0 8px 22px rgba(31,58,147,.12)}
+  .zoom canvas{position:absolute;right:0;bottom:0;width:135%;height:auto}
+  .mk-mock{width:min(330px,40%);display:flex;flex-direction:column;gap:6px}
+  .mk-mock .r{display:flex;align-items:center;gap:6px;padding:5px 6px 5px var(--s3);border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;font-size:var(--fs-sm)}
+  .mk-mock .r b{flex:1;font-size:var(--fs-md)}
+  .mk-mock .r span{min-width:70px;text-align:center;padding:6px 8px;border:1.5px solid var(--line-2);border-radius:var(--r-ctl);font-weight:700;font-size:var(--fs-code)}
+  .mk-mock .r span.r{background:var(--ok);border-color:var(--ok);color:#fff}
+  .mk-mock .r span.w{background:var(--warn);border-color:var(--warn);color:#fff}
+  .mk-mock .r.is-r{border-color:#a9d4b8;background:#f1f9f4}.mk-mock .r.is-w{border-color:#e6a897;background:#fdf1ee}
+  /* scene 7: progress */
+  .prog{width:min(560px,100%)}
+  .prog .who{display:flex;align-items:baseline;gap:var(--s3);margin-bottom:var(--s2)}
+  .prog .who b{font:600 var(--fs-group)/1.2 var(--display)}
+  .prog .who span{color:var(--muted);font-size:var(--fs-sm)}
+  .prog .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#e6eaf2;margin:var(--s2) 0 var(--s3)}
+  .prog .bar i{display:block;height:100%}
+  .prog .chip{cursor:default}
+
+  @media (max-width:720px){
+    .gd-body{padding:var(--s3)}
+    .gd-stage{height:clamp(280px,46vh,400px)}
+    .scene{padding:28px 5% 20px}
+    .side-sm,.lvl-mock,.mk-mock{display:none!important}
+    .modes{gap:var(--s2)}.modes .m{grid-template-columns:1fr;gap:4px}.modes .key{padding-left:0;gap:var(--s3)}
+    .modes .dots{gap:4px}.modes .dots i{width:15px;height:15px;border-radius:4px}.modes .dots i.gap{width:6px}
+    .gcard{padding:var(--s3)}.zoom{aspect-ratio:auto;width:100%}
+    .gd-nav{margin-top:0;width:100%}.gd-nav .btn{flex:1}
+  }
+
   #printArea{display:none}
   @media print{
     @page{margin:0}
@@ -230,7 +329,10 @@
     #printArea img:last-child{page-break-after:auto;break-after:auto}
   }
   @media (max-width:900px){
-    .app{grid-template-columns:1fr;height:auto}
+    .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}
+    .topbar{padding:var(--s2) var(--s4)}
+    .brand p{display:none}
+    .seg label{font-size:var(--fs-sm)}
     aside{border-right:0;border-bottom:1px solid var(--line);padding:var(--s4)}
     main{padding:var(--s3)}
     .pagelabel{min-width:0}
@@ -240,12 +342,12 @@
 </head>
 <body>
 <div class="app">
+<header class="topbar">
+  <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="2" width="30" height="36" rx="4" fill="#1f3a93"/><path d="M11 10h18M11 17h18M11 24h8" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M21 27.5l4 4 7-9" fill="none" stroke="#ffd84a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Worksheet Maker</h1><p>Printable maths and reading practice for ages 1 to 7</p></div>
+  <span class="spacer"></span>
+  <button class="btn small" id="guideBtn" type="button" aria-haspopup="dialog">How it works</button>
+</header>
 <aside aria-label="Worksheet settings">
-  <div class="brand">
-    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="2" width="30" height="36" rx="4" fill="#1f3a93"/><path d="M11 10h18M11 17h18M11 24h8" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M21 27.5l4 4 7-9" fill="none" stroke="#ffd84a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div><h1>Worksheet Maker</h1><p>Printable maths and reading practice for ages 1 to 7.</p></div>
-  </div>
-
   <section class="step" aria-labelledby="s1">
     <h2 class="step-h" id="s1"><span class="step-n">1</span>Choose a worksheet</h2>
     <button class="current" id="currentBtn" aria-haspopup="dialog">
@@ -339,9 +441,9 @@
 <main>
   <div class="toolbar" role="toolbar" aria-label="Preview">
     <div class="pager">
-      <button class="btn" id="prev" aria-label="Previous page">‹</button>
+      <button class="btn round" id="prev" aria-label="Previous page"><svg width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M7.5 1.5l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <span class="pagelabel" id="pageLabel" aria-live="polite">–</span>
-      <button class="btn" id="next" aria-label="Next page">›</button>
+      <button class="btn round" id="next" aria-label="Next page"><svg width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <span class="spacer"></span>
     <button class="btn" id="markBtn2" type="button">Mark results</button>
@@ -353,11 +455,11 @@
 </main>
 </div>
 
-<dialog id="gallery" aria-labelledby="galleryTitle">
+<dialog id="gallery" class="sheet" aria-labelledby="galleryTitle">
   <div class="g-head"><h2 id="galleryTitle">Choose a worksheet</h2><button class="btn small" id="galleryClose" type="button">Close</button></div>
   <div class="g-body" id="galleryBody"></div>
 </dialog>
-<dialog id="markDlg" aria-labelledby="mkH">
+<dialog id="markDlg" class="sheet" aria-labelledby="mkH">
   <div class="g-head"><h2 id="mkH">Mark a finished sheet</h2><button class="btn small" id="mkClose" type="button">Close</button></div>
   <section id="mkFind" class="mk-body">
     <form id="codeForm">
@@ -395,6 +497,21 @@
     <h3 class="mk-title" id="doneTitle"></h3><p id="doneText"></p>
     <div class="row" style="margin-top:var(--s4)"><button class="btn primary" id="doneAnother" type="button">Mark another sheet</button><button class="btn" id="doneClose" type="button">Done</button></div>
   </section>
+</dialog>
+<dialog id="guide" class="sheet" aria-labelledby="gdH">
+  <div class="g-head"><h2 id="gdH">How it works</h2><button class="btn small" id="guideClose" type="button">Close</button></div>
+  <div class="gd-body">
+    <div class="gtabs" id="gdTabs" role="tablist" aria-label="Steps"></div>
+    <div class="gd-stage" id="gdStage" aria-hidden="true"></div>
+    <div class="gd-foot">
+      <div class="gd-cap" id="gdCap" role="tabpanel" aria-live="polite"></div>
+      <div class="gd-nav">
+        <button class="btn" id="gdPrev" type="button">Back</button>
+        <button class="btn primary" id="gdNext" type="button">Next</button>
+        <button class="btn primary" id="gdDone" type="button" hidden>Start making worksheets</button>
+      </div>
+    </div>
+  </div>
 </dialog>
 <div id="printArea"></div>
 
@@ -2034,6 +2151,122 @@ if(document.fonts&&document.fonts.load){
     .then(()=>{drawPreview();renderCurrent();}).catch(()=>{});
 }
 initStore();
+
+/* ============================================================
+   "How it works" guide: Apple-style media stage, pill tabs and a caption.
+   Each scene is built from real worksheets drawn by the same renderer.
+   ============================================================ */
+const GUIDE_SEEN='worksheet-guide-seen';
+const gdSheet=(id,o={})=>`<div class="gsheet${o.tape?' taped':''}"${o.style?` style="${o.style}"`:''}><canvas width="420" height="594" data-e="${id}"${o.key?' data-key="1"':''}${o.level?` data-level="${o.level}"`:''}${o.n!=null?` data-n="${o.n}"`:''}${o.count?` data-count="${o.count}"`:''}${o.seed?` data-seed="${o.seed}"`:''}${o.footer?' data-footer="1"':''}></canvas></div>`;
+function gdState(cv){
+  const e=ENTRIES.find(x=>x.id===cv.dataset.e), st=thumbState(e);
+  if(cv.dataset.level)st.level=cv.dataset.level;
+  if(cv.dataset.count)st.count=+cv.dataset.count;
+  if(cv.dataset.seed)st.seed=+cv.dataset.seed;
+  if(cv.dataset.footer)st.showFooter=true;
+  return st;
+}
+function gdDraw(cv){
+  const st=gdState(cv), sh=buildSheets(st), [W,H]=PAPER.A4, ctx=cv.getContext('2d'), k=cv.width/W;
+  ctx.setTransform(k,0,0,k,0,0); const sheet=sh[+(cv.dataset.n||0)]||sh[0];
+  if(sheet)renderPage(ctx,st,{sheet,key:!!cv.dataset.key},W,H);
+  if(sheet&&cv.dataset.mark){   // ring the sheet code, where drawCode puts it
+    const cw=measure(ctx,showCode(sheet.code),3.6,{weight:700}), lw=measure(ctx,'Sheet code ',2.8), x1=W-MARGIN+2.5, x0=W-MARGIN-cw-lw-2.5, y0=H-13.2, y1=H-5.6, r=(y1-y0)/2;
+    ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.fillStyle='#ffd84a'; ctx.fillRect(x0,y0+1,x1-x0,y1-y0-1.6); ctx.restore();
+  }
+  return {st,sheet};
+}
+const dots=p=>`<div class="dots">${[...p].map(c=>c===' '?'<i class="gap"></i>':`<i class="${c==='n'?'':c}"></i>`).join('')}</div>`;
+const GUIDE=[
+  {tab:'Choose',title:'Choose a worksheet',
+   text:()=>`${ENTRIES.length} kinds of sheet across counting, place value, sums, phonics, spelling and grammar. Every card in the gallery is a live preview.`,
+   html:()=>`<div class="fan">${['chart','pv-blocks','pictures','match','scramble'].map((id,i)=>gdSheet(id,{style:`transform:translateX(-50%) rotate(${(i-2)*9}deg);z-index:${3-Math.abs(i-2)}`})).join('')}</div>`},
+  {tab:'Levels',title:'Pick a level',
+   text:()=>'Levels follow the order children usually learn, one small step at a time. Each level tells you why it comes where it does.',
+   html:()=>{const ls=TYPES.numberline.levels.slice(0,6), on=ls[2];
+     return `<div class="gcard lvl-mock"><h4>Adding</h4>${ls.map(l=>`<div class="r${l===on?' on':''}"><i></i>${escapeHtml(l.name)}<small>${l.code}</small></div>`).join('')}</div>
+       ${gdSheet('numberline',{level:on.code,tape:true})}<div class="gcard lvl-why side-sm"><h4>Why this level</h4>${escapeHtml(on.why||'')}</div>`;}},
+  {tab:'Practise',title:'Choose how to practise',
+   text:()=>'Focused drills one skill. Mixed and Weekly mix in earlier skills so they stick. Child’s record builds on what your child knows.',
+   html:()=>`<div class="gcard modes">
+       <div class="m"><b>Focused</b>${dots('nnnnnnnnnnnn')}</div>
+       <div class="m"><b>Mixed</b>${dots('nennenneneen')}</div>
+       <div class="m"><b>Weekly</b>${dots('nnnn nene enee')}</div>
+       <div class="m"><b>Child’s record</b>${dots('knkknkkknkkk')}</div>
+       <div class="key"><span><i></i>New skill</span><span><i style="background:#d9822b"></i>Earlier skill</span><span><i style="background:var(--ok)"></i>Already known</span></div></div>`},
+  {tab:'Packs',title:'Make a pack',
+   text:()=>'Ask for up to 30 sheets and problems are spread evenly, so repeats stay rare. Layout options adjust rows, hints and titles.',
+   html:()=>`<div class="deck">${[0,1,2,3,4].map(i=>gdSheet('numberline',{level:'A6',count:5,n:i,style:`left:${i*11}%;transform:rotate(${(i-2)*2}deg);z-index:${i}`})).join('')}</div>
+     <div class="pack-ctl side-sm"><div class="stepper"><button tabindex="-1">−</button><input value="5" tabindex="-1" readonly><button tabindex="-1">+</button></div><span class="btn">New problems</span></div>`},
+  {tab:'Print',title:'Print with answers',
+   text:()=>'Print or save a PDF on A4 or US Letter, with answer keys after each sheet or at the end. Reuse a sheet number to reprint it exactly.',
+   html:()=>`<div class="gwrap">${gdSheet('stacked',{level:'A6',tape:true})}<span class="tag">Worksheet</span></div>
+     <div class="gwrap">${gdSheet('stacked',{level:'A6',key:true,tape:true})}<span class="tag">Answer key</span></div>
+     <span class="btn primary side-sm">Download PDF</span>`},
+  {tab:'Mark',title:'Mark finished sheets',
+   text:()=>'Every sheet has a code at the bottom right. Type it in, tap right or wrong for each problem, and the results are saved for your child.',
+   html:()=>`<div class="zoom"><canvas width="760" height="1075" data-e="stacked" data-level="A2" data-footer="1" data-mark="1"></canvas></div>
+     <div class="mk-mock" id="gdMarks"></div>`},
+  {tab:'Progress',title:'See what’s sticking',
+   text:()=>'A fact counts as known after two right answers in a row. Records stay in this browser, and you can back them up to a file.',
+   html:()=>{const facts=TYPES.numberline.levels[1].pool.slice(0,14), st=facts.map((f,i)=>i%5===2?'learning':i<8?'known':'unseen');
+     const c=k=>st.filter(x=>x===k).length, pct=k=>c(k)/facts.length*100;
+     return `<div class="gcard prog"><div class="who"><b>Maya</b><span>${escapeHtml(TYPES.numberline.levels[1].name)} · ${c('known')} known, ${c('learning')} learning, ${c('unseen')} to go</span></div>
+       <div class="bar"><i style="width:${pct('known')}%;background:var(--ok)"></i><i style="width:${pct('learning')}%;background:#e8a54b"></i></div>
+       <div class="chips">${facts.map((f,i)=>`<span class="chip st-${st[i]}">${escapeHtml(itemText(f))}</span>`).join('')}</div></div>`;}},
+];
+let gdIdx=0, gdBuilt=false;
+function buildGuide(){
+  if(gdBuilt)return; gdBuilt=true;
+  $('gdStage').innerHTML=GUIDE.map((g,i)=>`<div class="scene" data-i="${i}">${g.html()}</div>`).join('');
+  $('gdTabs').innerHTML=GUIDE.map((g,i)=>`<button type="button" role="tab" id="gdTab${i}" aria-controls="gdCap" aria-selected="false" tabindex="-1"><span class="n">${i+1}</span>${g.tab}</button>`).join('');
+  $('gdStage').querySelectorAll('canvas[data-e]').forEach(cv=>{
+    const r=gdDraw(cv);
+    if(cv.dataset.mark&&r.sheet){   // marking scene: the first problems of this very sheet
+      const qa=r.sheet.items.slice(-4).map(it=>itemQA(r.st.type,it,r.st.opts)), m=['r','r','w','r'];
+      $('gdMarks').innerHTML=`<div class="gcard" style="padding:12px 16px"><h4>Sheet code</h4><b style="font-size:22px;letter-spacing:.1em">${showCode(r.sheet.code)}</b></div>`+
+        qa.map((x,i)=>`<div class="r ${m[i]==='w'?'is-w':'is-r'}"><b>${escapeHtml(x.q)}</b><span class="${m[i]==='r'?'r':''}">✓ Right</span><span class="${m[i]==='w'?'w':''}">✗ Wrong</span></div>`).join('');
+    }
+  });
+  $('gdTabs').querySelectorAll('[role=tab]').forEach((b,i)=>{
+    b.addEventListener('click',()=>gdShow(i));
+    b.addEventListener('keydown',ev=>{const k={ArrowRight:1,ArrowLeft:-1}[ev.key];
+      if(k){ev.preventDefault();gdShow((gdIdx+k+GUIDE.length)%GUIDE.length,true);}
+      else if(ev.key==='Home'){ev.preventDefault();gdShow(0,true);} else if(ev.key==='End'){ev.preventDefault();gdShow(GUIDE.length-1,true);}});
+  });
+}
+function gdShow(i,focus){
+  gdIdx=Math.max(0,Math.min(GUIDE.length-1,i)); const g=GUIDE[gdIdx], last=gdIdx===GUIDE.length-1;
+  $('gdStage').querySelectorAll('.scene').forEach(sc=>sc.classList.toggle('on',+sc.dataset.i===gdIdx));
+  $('gdTabs').querySelectorAll('[role=tab]').forEach((b,j)=>{b.setAttribute('aria-selected',j===gdIdx);b.tabIndex=j===gdIdx?0:-1;});
+  const tab=$('gdTab'+gdIdx); $('gdCap').setAttribute('aria-labelledby',tab.id);
+  $('gdCap').innerHTML=gdCaption(gdIdx);
+  $('gdPrev').disabled=gdIdx===0; $('gdNext').hidden=last; $('gdDone').hidden=!last;
+  tab.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(focus||$('gdTabs').contains(document.activeElement))tab.focus();
+}
+const gdCaption=i=>`<span class="gd-step">Step ${i+1} of ${GUIDE.length}</span><h3>${GUIDE[i].title}</h3><p>${escapeHtml(GUIDE[i].text())}</p>`;
+function gdFitCaption(){
+  const cap=$('gdCap'), keep=cap.innerHTML; cap.style.minHeight='';
+  const h=Math.max(...GUIDE.map(g=>{cap.innerHTML=gdCaption(GUIDE.indexOf(g));return cap.offsetHeight;}));
+  cap.innerHTML=keep; cap.style.minHeight=h+'px';
+}
+window.addEventListener('resize',()=>{if($('guide').open)gdFitCaption();});
+function openGuide(i=0){buildGuide();$('guide').showModal();gdFitCaption();gdShow(i);$('gdTab'+gdIdx).focus({focusVisible:false});}
+function closeGuide(){$('guide').close();}
+$('guideBtn').addEventListener('click',()=>openGuide(0));
+$('guideClose').addEventListener('click',closeGuide);
+$('gdDone').addEventListener('click',closeGuide);
+$('gdPrev').addEventListener('click',()=>gdShow(gdIdx-1));
+$('gdNext').addEventListener('click',()=>gdShow(gdIdx+1));
+$('guide').addEventListener('click',ev=>{if(ev.target===$('guide'))closeGuide();});
+$('guide').addEventListener('close',()=>{try{localStorage.setItem(GUIDE_SEEN,'1');}catch(e){} $('guideBtn').focus();});
+{ let x0=null; const st=$('gdStage');   // swipe between features on touch screens
+  st.addEventListener('pointerdown',e=>{x0=e.clientX;});
+  st.addEventListener('pointerup',e=>{if(x0==null)return; const dx=e.clientX-x0; x0=null; if(Math.abs(dx)>50)gdShow(gdIdx+(dx<0?1:-1));}); }
+/* first visit: show the guide once, after the worksheet fonts have loaded */
+(()=>{let seen=true; try{seen=localStorage.getItem(GUIDE_SEEN)==='1';}catch(e){}
+  if(!seen)(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>{if(!document.querySelector('dialog[open]'))openGuide(0);});})();
 </script>
 </body>
 </html>
