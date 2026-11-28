@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Worksheet Maker",
+  "short_name": "Worksheets",
+  "description": "Printable maths and reading practice for ages 1 to 7. Runs in your browser and works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2f8",
+  "theme_color": "#1f3a93",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
