@@ -2,7 +2,7 @@
 
 Printable maths and phonics worksheets for young children, served by GitHub Pages at **https://ws.kadali.uk**.
 
-Everything is static and self-hosted: `index.html` is the app, and `vendor/` holds the PDF library (jsPDF, MIT) and the Andika and Fredoka fonts (SIL Open Font License), so visitors' browsers don't contact any other site.
+Everything is static and self-hosted: `index.html` is the app, and `vendor/` holds the PDF library (jsPDF, MIT). The Andika and Fredoka fonts (SIL Open Font License) are embedded in `index.html`, so visitors' browsers don't contact any other site.
 
 ## Publish
 1. Upload the contents of this folder to the root of a new public repo (not your existing Pages repo).
