@@ -75,7 +75,9 @@
   .current .change{margin-left:auto;color:var(--ink);font-weight:700;font-size:var(--fs-sm);padding:var(--s2) var(--s3);border-radius:var(--r-ctl);background:var(--ink-soft);white-space:nowrap}
 
   /* level list */
-  .levels{border:1px solid var(--line);border-radius:var(--r-box);max-height:300px;overflow:auto;padding:var(--s1)}
+  /* the rounded border lives on the wrapper; the scroller sits inset so its scrollbar never runs into the curved corners */
+  .levels-box{border:1px solid var(--line);border-radius:var(--r-box);padding:6px 4px 6px 0;background:#fff}
+  .levels{max-height:288px;overflow:auto;padding:0 var(--s1) 0 var(--s1)}
   .lv-group{font-size:var(--fs-sm);color:var(--muted);font-weight:700;padding:var(--s3) var(--s2) var(--s1)}
   .lv-group:first-child{padding-top:var(--s2)}
   .lv{display:flex;align-items:center;gap:var(--s2);min-height:40px;padding:var(--s1) var(--s2);border-radius:var(--r-ctl);cursor:pointer}
@@ -158,6 +160,9 @@
   /* ---------- Gallery dialog ---------- */
   dialog#gallery{width:min(980px,94vw);max-height:90vh;overflow:hidden;flex-direction:column;border:0;border-radius:16px;padding:0;color:var(--text);box-shadow:0 20px 60px rgba(20,30,70,.35)}
   dialog#gallery[open]{display:flex}
+  /* keep the scroll area clear of the dialog's rounded bottom corners */
+  dialog#gallery{background:var(--paper-bg);padding-bottom:14px}
+  dialog#markDlg{padding-bottom:14px}
   .g-body{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
   dialog#gallery::backdrop{background:rgba(24,32,58,.55)}
   .g-head{flex:0 0 auto;position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);
@@ -252,7 +257,7 @@
 
   <section class="step" aria-labelledby="s2">
     <h2 class="step-h" id="s2"><span class="step-n">2</span>Pick a level</h2>
-    <div class="levels" id="levels" role="radiogroup" aria-labelledby="s2"></div>
+    <div class="levels-box"><div class="levels" id="levels" role="radiogroup" aria-labelledby="s2"></div></div>
     <p class="why" id="levelWhy"></p>
   </section>
 
