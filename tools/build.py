@@ -6,8 +6,9 @@ import hashlib, datetime
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent
 src=(R/'src/index.html').read_text(encoding='utf-8')
-inc='<script src="sheets.js"></script>'; assert src.count(inc)==1
-src=src.replace(inc,'<script>\n'+(R/'src/sheets.js').read_text(encoding='utf-8')+'</script>')
+for js in ['pictures.js','sheets.js']:
+    inc='<script src="'+js+'"></script>'; assert src.count(inc)==1
+    src=src.replace(inc,'<script>\n'+(R/'src'/js).read_text(encoding='utf-8')+'</script>')
 dev='<script src="../vendor/jspdf.umd.min.js"></script>'
 local='<script src="vendor/jspdf.umd.min.js"></script>'
 assert src.count(dev)==1

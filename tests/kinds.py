@@ -62,6 +62,8 @@ def ok(k,i,q,a):
     if k=='calendar':
         m=re.fullmatch(r'The (day|month) (after|before) (\w+) is ___\.',q); L=DAYS if m[1]=='day' else MON; return a==L[(L.index(m[3])+(1 if m[2]=='after' else -1))%len(L)]
     if k=='oddone': return len(set(i['ch']))==4
+    if k=='colour': return re.fullmatch(r'This is (the sun|a [^aeiou ]\w*|an [aeiou]\w*|[A-Z]\w+ the \w+)\.',q) is not None
+    if k=='colournum': return calc(q)==i['v']==int(a.split()[0]) and i['colour'] in a and '0' not in re.findall(r'\d+',q)
     if k in('gunintalu','barakhadi'): return a==i['a'] and a.startswith(i['c'])
     return bool(q) and bool(a)
 async def main():
@@ -72,6 +74,8 @@ async def main():
           for(const it of (l.pool||[])){const x=KINDS[k].qa(it,LAYOUT_DEFAULTS[k]);out.push([k,l.code,it,x.q,x.a]);}}
           const ages=[];for(const e of ENTRIES){if(!AGES[e.id])ages.push(e.id+' has no age');for(const a in AGES[e.id]||{})if(!TYPES[e.type].levels.some(l=>l.code===AGES[e.id][a]))ages.push(e.id+' '+a+' '+AGES[e.id][a]);}for(const k in AGES)if(!ENTRIES.some(e=>e.id===k))ages.push(k+' is not a tile');
           const packs=[3,4,5,6].map(a=>{age=a;const p=agePack();age=0;return p.length+':'+new Set(p.map(x=>x.type)).size});const codes=Object.keys(TYPES).flatMap(k=>{const c=TYPES[k].levels.map(l=>l.code);return c.length===new Set(c).size?[]:[k]});
+          // every number sits in a space of its own colour, and no picture is missing
+          for(const id in NUM_ART){const P=PICTURES[id],paths=P.p.map(p=>new Path2D(p[0])),m={};for(const [x,y,n] of NUM_ART[id].spaces){const i=spaceAt(P,paths,x,y);if(i<0||(m[i]&&m[i]!==n))ages.push(id+' space '+x+','+y);m[i]=n;}}
           const same=[];for(const k in KINDS)for(const l of KINDS[k].levels){const m=new Map();for(const it of l.pool||[]){if(m.has(it.id))same.push(k+' '+it.id);m.set(it.id,1);}}
           return {out,thin,ages,packs,codes,same};}""")
         await b.close()

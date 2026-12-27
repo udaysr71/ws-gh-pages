@@ -12,8 +12,8 @@ Edit the files in `src/`, never the `index.html` in the root: the build overwrit
 
 | Folder | What it holds |
 |---|---|
-| `src/` | The app's source: `index.html`, and `sheets.js` with the newer worksheets |
-| `tools/` | `build.py`, and the template for `sw.js` |
+| `src/` | The app's source: `index.html`, `sheets.js` with the newer worksheets, and `pictures.js` with the colouring outlines |
+| `tools/` | `build.py`, the template for `sw.js`, `fonts.py`, and `pictures.py`, which makes the colouring outlines |
 | `tests/` | Checks that run the app in Chrome |
 
 1. Build (Python 3, nothing to install): `python3 tools/build.py`. It writes `index.html`, `sw.js`, `version.json`, `robots.txt` and `sitemap.xml`.
@@ -77,4 +77,5 @@ Child records, saved sheets, favourites, mixed packs, your last setup and your o
 - [jsPDF](https://github.com/parallax/jsPDF) for PDF output (MIT licence).
 - [Andika](https://software.sil.org/andika/) by SIL International and [Fredoka](https://fonts.google.com/specimen/Fredoka) by Milena Brandão, both under the SIL Open Font License.
 - Tracing letters: [Edu SA Beginner](https://fonts.google.com/specimen/Edu+SA+Beginner) made upright, [Mandali](https://fonts.google.com/specimen/Mandali) for Telugu and [Mukta](https://fonts.google.com/specimen/Mukta) for Hindi, all under the SIL Open Font License. `tools/fonts.py` makes the small copies used here.
-- Pictures are emoji drawn by the visitor's own device.
+- Colouring pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, under the Apache License 2.0 (copy in `vendor/noto-emoji-LICENSE.txt`). We changed the artwork into outlines and added some details. The rangoli is our own.
+- Other pictures are emoji drawn by the visitor's own device.

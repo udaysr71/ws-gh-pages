@@ -2,7 +2,7 @@
    Keeps the page and the PDF library in this browser so the site opens without internet.
    Online: the newest page is fetched (the saved copy is used if the network is slow or gone).
    Nothing is sent anywhere: this only stores this site's own files. */
-const CACHE='worksheet-maker-5bee3daee8b1', BUILD='2026-12-27.fcfb9a';
+const CACHE='worksheet-maker-76195d57f3d7', BUILD='2026-12-27.be6a1d';
 const FILES=['./','./index.html','./vendor/jspdf.umd.min.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png'];
 
 self.addEventListener('install',e=>{

@@ -56,6 +56,26 @@ const TE_SIGNS=['','ా','ి','ీ','ు','ూ','ృ','ౄ','ె','ే','ై','
 const TE_CONS='క గ చ జ ట డ త ద న ప బ మ య ర ల వ శ స హ ళ'.split(' '), HI_CONS='क ख ग घ च छ ज झ ट ठ ड ढ त थ द ध न प फ ब भ म य र ल व श स ह'.split(' ');
 const TE_WORDS=[['అమ్మ','👩'],['ఆవు','🐄'],['ఇల్లు','🏠'],['ఈగ','🪰'],['ఉడుత','🐿️'],['ఎలుక','🐭'],['ఏనుగు','🐘'],['ఒంటె','🐫'],['కుక్క','🐶'],['కోతి','🐵'],['కోడి','🐔'],['గుర్రం','🐴'],['గొడుగు','☂️'],['చంద్రుడు','🌙'],['చిలుక','🦜'],['చెట్టు','🌳'],['చేప','🐟'],['జింక','🦌'],['తాబేలు','🐢'],['నక్క','🦊'],['నెమలి','🦚'],['పడవ','⛵'],['పాము','🐍'],['పిల్లి','🐱'],['పులి','🐯'],['పువ్వు','🌸'],['బంతి','⚽'],['బాతు','🦆'],['మామిడి','🥭'],['మేక','🐐'],['రైలు','🚆'],['సింహం','🦁'],['సూర్యుడు','☀️']];
 const HI_WORDS=[['अंगूर','🍇'],['आम','🥭'],['उल्लू','🦉'],['ऊँट','🐫'],['औरत','👩'],['किताब','📖'],['कुत्ता','🐶'],['केला','🍌'],['खरगोश','🐰'],['गाजर','🥕'],['गाय','🐄'],['घर','🏠'],['घोड़ा','🐴'],['चम्मच','🥄'],['चाँद','🌙'],['छाता','☂️'],['जहाज','🚢'],['टमाटर','🍅'],['तितली','🦋'],['तारा','⭐'],['नाव','⛵'],['पतंग','🪁'],['पेड़','🌳'],['फूल','🌸'],['बंदर','🐵'],['बत्तख','🦆'],['बस','🚌'],['बिल्ली','🐱'],['भालू','🐻'],['मछली','🐟'],['मोर','🦚'],['शेर','🦁'],['साँप','🐍'],['सूरज','☀️'],['सेब','🍎'],['हाथी','🐘']];
+/* ---------- colouring ---------- */
+const CRAYONS={red:'#ef6a5f',yellow:'#ffd94a',green:'#6fc071',blue:'#6cb3ee',orange:'#ff9f45',pink:'#f7a3c4',brown:'#b98058'};
+const NUM_ART={
+  tara:{colours:['yellow','orange'],spaces:[[64,42,1],[30.5,27.5,2],[97.5,27.5,2],[13,85,2],[115,85,2],[64,116.5,2]]},
+  turtle:{colours:['green','brown'],spaces:[[28,92,1],[68,34,2],[61,62,2],[88,60,2]]},
+  kite:{colours:['red','yellow','blue','orange'],spaces:[[29,26,1],[62,22,2],[44,71,3],[66,52,4]]},
+  mithu:{colours:['green','red','yellow','orange','blue'],spaces:[[32,70,1],[36,11.5,2],[19.5,32,3],[67,75,4],[104,104.5,5],[36,115,3,14,111],[70,119.8,3,90,121]]},
+  cake:{colours:['pink','brown','red','blue','yellow'],spaces:[[64,94,1],[64,118,2],[46,74,3],[68,77,3],[89,73,3],[30.5,59,3],[101,60,3],[52.5,45,4],[64.8,51,4],[76.4,45,4],[52.8,24.5,5],[64.7,29,5],[76.7,24,5]]},
+  rocket:{colours:['yellow','blue','red','green','orange'],spaces:[[98,46,1],[79.5,31,2],[110,15,3],[67.5,57,3],[29,53,4],[60,88,4],[70,105,4,90,119],[18,103,5]]},
+  diya:{colours:['yellow','red','orange'],spaces:[[92.5,56,1],[50,115,2],[52,84,3]]}};
+const NUM_PICS={PN1:['tara','turtle','kite','diya','mithu','rocket'],PN2:['kite','mithu','turtle','rocket','cake'],PN3:['mithu','cake','rocket','kite'],PN4:['rocket','mithu','cake','kite']};
+/* paints: [x, y, colour] fills the space that holds the point */
+function drawPicture(c,id,x,y,size,paints){
+  const P=PICTURES[id], k=size/134; c.save(); c.translate(x+3*k,y+3*k); c.scale(k,k); c.lineJoin=c.lineCap='round'; c.strokeStyle='#111';
+  const paths=P.p.map(p=>new Path2D(p[0])), fill={}; (paints||[]).forEach(([a,b,col])=>{const i=spaceAt(P,paths,a,b); if(i>=0)fill[i]=col;});
+  paths.forEach((d,i)=>{const look=P.p[i][1]; if(look!==2){c.fillStyle=look?'#111':fill[i]||'#fff';c.fill(d);} c.lineWidth=look===1?0.4:1.5; c.stroke(d);});
+  (P.t||[]).forEach(([t,a,b])=>txt(c,t,a,b+3.6,{size:10,align:'center',weight:600,fam:TITLE})); c.restore();
+}
+let spaceCtx=null;
+function spaceAt(P,paths,x,y){spaceCtx=spaceCtx||document.createElement('canvas').getContext('2d'); for(let i=paths.length-1;i>=0;i--)if(P.p[i][1]===0&&spaceCtx.isPointInPath(paths[i],x,y))return i; return -1;}
 /* ---------- the kinds ---------- */
 function makeKinds(){
   const add=(k,d)=>{d.levels.forEach(l=>{l.range=0; l.pool=(l.pool||[]).map(it=>({...it,k})); if(l.parts){l.parts=l.parts.map(p=>p.map(it=>({...it,k})));l.pool=l.parts.flat();}}); if(!d.qa)d.qa=it=>({q:it.q,a:it.a}); KINDS[k]=d;};
@@ -272,6 +292,29 @@ function makeKinds(){
   add('drawtell',{one:true,nokey:true,rows:[4,2,6],rowsLabel:'Writing lines',title:'Draw and Tell',instr:()=>'Draw a picture. Then tell someone about it, or write about it on the lines.',build:(l,n,r,o,no)=>[{k:'drawtell',id:`dt:${l.code}:${no%TELL[l.code].length}`,text:TELL[l.code][no%TELL[l.code].length],a:'',n}],
     page(c,s,sh,y,W,H){const it=sh.items[0]; fitText(c,it.text,W/2,y+4,W-2*MARGIN,{size:7,align:'center',fam:TITLE,weight:600}); const n=it.n, lh=18, h=H-20-n*lh-(y+9); rect(c,MARGIN,y+9,W-2*MARGIN,h,0.5,'#333',4); for(let i=0;i<n;i++){const t=y+9+h+4+i*lh; [[0,'#e39a94'],[4.4,'#8fa9dd'],[8.8,'#6f8fd2'],[13.2,'#e39a94']].forEach(([d,col])=>ln(c,MARGIN,t+d,W-MARGIN,t+d,0.22,col));}},
     qa:it=>({q:it.text,a:'talk about it'}),levels:[['DT1','All about me','There is no wrong picture. Ask: tell me about this part.'],['DT2','My feelings','Listen first. Do not correct the drawing.'],['DT3','The world around me','Look first, then draw. Talk about what you notice.'],['DT4','Imagine','Say yes to strange ideas.']].map(([code,name,why])=>({code,name,why}))});
+  /* colouring: pictures.js holds the outlines */
+  const PIC_SETS={PC1:['tara','turtle','chick','snowman','sun','teddy','rabbit'],PC2:['gaja','mithu','meenu','chintu','lion','owl','dog','cat','butterfly','peacock'],PC3:['raju','jhilmil','dholu','zuzu'],PC4:['diya','rangoli','kite','cake','rocket','bus']};
+  const SAY={tara:'Tara the star',turtle:'a turtle',chick:'a chick',snowman:'a snowman',sun:'the sun',teddy:'a teddy',rabbit:'a rabbit',gaja:'Gaja the elephant',mithu:'Mithu the parrot',meenu:'Meenu the fish',chintu:'Chintu the squirrel',lion:'a lion',owl:'an owl',dog:'a dog',cat:'a cat',butterfly:'a butterfly',peacock:'a peacock',raju:'Raju the robot',jhilmil:'Jhilmil the unicorn',dholu:'Dholu the dinosaur',zuzu:'Zuzu the dragon',diya:'a diya',rangoli:'a rangoli',kite:'a kite',cake:'a cake',rocket:'a rocket',bus:'a bus'};
+  const setOf=l=>PIC_SETS[l.code]||NUM_PICS[l.code], picked=(l,o,no)=>{const S=setOf(l); return S.includes(o.pic)?o.pic:S[no%S.length];};
+  const picChoice=(o,u,l)=>{const S=setOf(l); if(!S.includes(o.pic))o.pic='any'; return u.sel('pic','Picture',[['any','A new one on each sheet'],...S.map(k=>[k,PICTURES[k].n[0].toUpperCase()+PICTURES[k].n.slice(1)])]);};
+  add('colour',{one:true,nokey:true,opts:{pic:'any'},controls:picChoice,rows:[1,0,3],rowsLabel:'Lines to trace the name',title:'Colouring',instr:l=>l.code==='PC1'?'Colour the picture. Use any colours you like.':'Colour the picture. Try to stay inside the lines.',
+    build:(l,n,r,o,no)=>{const id=picked(l,o,no); return [{k:'colour',id:'pc:'+id,pic:id,text:`This is ${SAY[id]}.`,a:'',n}];},
+    page(c,s,sh,y,W,H){const it=sh.items[0], n=it.n, lh=18, top=y+7, z=Math.min(W-2*MARGIN,H-20-n*lh-top); fitText(c,it.text,W/2,y+3,W-2*MARGIN,{size:7,align:'center',fam:TITLE,weight:600}); drawPicture(c,it.pic,(W-z)/2,top,z);
+      for(let i=0;i<n;i++){const t=H-18-(n-i)*lh; [[0,'#e39a94'],[4.4,'#8fa9dd'],[8.8,'#6f8fd2'],[13.2,'#e39a94']].forEach(([d,col])=>ln(c,MARGIN,t+d,W-MARGIN,t+d,0.22,col)); const w=PICTURES[it.pic].n, f={size:11.4,fam:ZONES.print.fam,color:'#a9b0bd'}, m=measure(c,w,11.4,f)+12; for(let x=MARGIN+4;x+m-12<=W-MARGIN-2;x+=m)txt(c,w,x,t+8.8,f);}},
+    qa:it=>({q:it.text,a:'any colours'}),
+    levels:[['PC1','Easy pictures','Big spaces for small hands. Fat crayons are easiest to hold.'],['PC2','Animals','Smaller spaces build the finger control that writing needs.'],['PC3','Make-believe friends','Ask: where do they live? What do they like to eat?'],['PC4','Festivals and fun','Talk about when we see each one.']].map(([code,name,why])=>({code,name,why}))});
+  /* colour by number: each space is [x, y, colour], then where to print the sum if it does not fit inside */
+  add('colournum',{one:true,opts:{pic:'any'},controls:picChoice,rows:[1,1,1],norows:true,pics:true,title:'Colour by Number',instr:l=>l.code==='PN1'?'Find the number. Use that colour. Other spaces can be any colour.':'Work out each answer. It tells you the colour. Other spaces can be any colour.',
+    build(l,n,r,o,no){const id=picked(l,o,no), d=NUM_ART[id], used={}; return d.spaces.map((sp,i)=>{const colour=d.colours[sp[2]-1], v=sp[2]+l.plus; let q=String(v);
+        if(l.op){const f=(used[v]=used[v]||shuffle(l.op==='+'?span(1,v-1).map(x=>`${x} + ${v-x}`):span(v+1,10).map(x=>`${x} − ${x-v}`),r)); q=f[0]; f.push(f.shift());}
+        return {k:'colournum',id:`pn:${l.code}:${id}:${i}:${q}`,pic:id,sp,colour,v,q,a:`${v} (${colour})`};});},
+    page(c,s,sh,y,W,H,key){const its=sh.items, id=its[0].pic, z=Math.min(W-2*MARGIN,H-44-y), x0=(W-z)/2, k=z/134, X=v=>x0+(v+3)*k, Y=v=>y+(v+3)*k;
+      drawPicture(c,id,x0,y,z,key?its.map(it=>[it.sp[0],it.sp[1],CRAYONS[it.colour]]):null);
+      its.forEach(it=>{const [px,py,,lx,ly]=it.sp, size=it.q.length>2?3.3*k:5.2*k; if(lx!=null){ln(c,X(px),Y(py),X(lx),Y(ly),0.3,'#555'); dotAt(c,X(px),Y(py),0.7,'#555');} const tx=X(lx!=null?lx+(lx>px?1:-1)*size/k*(it.q.length>2?1.1:0.45):px), ty=Y(ly!=null?ly:py); txt(c,it.q.replace(/ /g,''),tx,ty+size*0.36,{size,align:'center',color:key?'#222':'#444'});});
+      const list=[...new Map(its.map(it=>[it.v,it.colour]))].sort((a,b)=>a[0]-b[0]), w=(W-2*MARGIN)/list.length, t=H-36; rect(c,MARGIN,t,W-2*MARGIN,15,0.4,'#555',3);
+      list.forEach(([v,name],i)=>{const cx=MARGIN+w*(i+0.5), m=measure(c,name,5.4), nw=measure(c,String(v),7,{weight:700}), all=nw+m+(s.opts.bw?2.5:9.5); let x=cx-all/2; txt(c,String(v),x,t+9.6,{size:7,weight:700}); x+=nw+(s.opts.bw?2.5:1.8); if(!s.opts.bw){c.fillStyle=CRAYONS[name];c.beginPath();c.arc(x+2.7,t+7.5,2.7,0,7);c.fill();c.strokeStyle='#333';c.lineWidth=0.25;c.stroke();x+=7.2;} txt(c,name,x,t+9.4,{size:5.4});});},
+    qa:it=>({q:it.q,a:it.a}),
+    levels:[{code:'PN1',name:'Match the number, 1 to 5',plus:0,why:'Reading a number and using it straight away.'},{code:'PN2',name:'Adding, answers to 6',plus:1,op:'+',why:'A reason to work out each sum. The picture shows if it went well.'},{code:'PN3',name:'Adding, answers to 10',plus:5,op:'+',why:'The same colour comes from different sums.'},{code:'PN4',name:'Taking away, up to 10',plus:0,op:'−',why:'Count back, or think: what goes with this to make the bigger number?'}]});
 }
 /* a box of words to choose from; returns where the questions start */
 function bank(c,list,y,W){const z=5, gap=7, max=W-2*MARGIN-10, rows=[[]]; let w=0; for(const t of list){const m=measure(c,t,z)+gap; if(w+m>max&&rows[rows.length-1].length){rows.push([]);w=0;} rows[rows.length-1].push(t);w+=m;} const h=rows.length*7.4+3; rect(c,MARGIN+2,y-4,W-2*MARGIN-4,h,0.4,'#555',3); rows.forEach((r,i)=>{const tot=r.reduce((a,t)=>a+measure(c,t,z)+gap,-gap); let x=(W-tot)/2; r.forEach(t=>{txt(c,t,x,y+2.2+i*7.4,{size:z});x+=measure(c,t,z)+gap;});}); return y+h+1;}
@@ -302,6 +345,6 @@ function layoutKind(ctx,s,sheet,W,H,key){
 }
 function kindControls(t,o,l,u){
   const d=KINDS[t], [,lo,hi]=kindRows(t,l); if(o.rows>hi)o.rows=hi; if(o.rows<lo)o.rows=lo; const most=isPairs(t,l)?Math.min(hi,l.pool.length):hi; if(o.rows>most)o.rows=most;
-  return (d.controls?d.controls(o,u,l):'')+`<div class="row">${u.num('rows',d.rowsLabel||(isPairs(t,l)?'Pairs':kindCols(t,l)>1?'Rows':'Questions'),Math.min(lo,most),most)}</div>`+(d.pics?`<div class="opt">${u.chk('bw','Black and white pictures')}</div>`:'');
+  return (d.controls?d.controls(o,u,l):'')+(d.norows?'':`<div class="row">${u.num('rows',d.rowsLabel||(isPairs(t,l)?'Pairs':kindCols(t,l)>1?'Rows':'Questions'),Math.min(lo,most),most)}</div>`)+(d.pics?`<div class="opt">${u.chk('bw','Black and white pictures')}</div>`:'');
 }
 const kindDefaults=()=>Object.fromEntries(Object.entries(KINDS).map(([k,d])=>[k,{rows:kindRows(k,d.levels[0])[0],...(d.opts||{}),...(d.pics?{bw:false}:{})}]));
