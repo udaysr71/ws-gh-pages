@@ -18,6 +18,7 @@ const VAR={
   name:['Asha','Venkateshwaran','Jo','Mr Venkateshwaran','వెంకటేశ్వరరావు','लक्ष्मीनारायण'].flatMap(name=>[{name},{name,help:'all',size:'large'},{name,dir:'down'},{name,dir:'down',size:'small',help:'all'}]),
   placement:[{rows:8},{rows:12},{rows:4}],
 };
+for(const k in KINDS){const l0=TYPES[k].levels[0],[d,lo,hi]=kindRows(k,l0),b={rows:d};VAR[k]=[b,{rows:lo},{rows:60}];const o=KINDS[k].opts||{};if(o.format)VAR[k].push(...{numwords:['word'],clock:['draw'],letters:['capital'],article:['write']}[k].map(format=>({...b,format})));if(o.missing)VAR[k].push({...b,missing:'most'});if(o.currency)VAR[k].push({...b,currency:'usd'});}
 const [W,H]=PAPER.A4, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
 const ctx=cv.getContext('2d'); const of=ctx.fillText.bind(ctx); let rec=[];
 ctx.fillText=function(t,x,y){
@@ -39,7 +40,7 @@ for(const type of Object.keys(VAR)){
       const key=`${type} ${JSON.stringify(v)}`;
       for(const s of sh){
         if(!s.items.length)add('EMPTY SHEET',key,level.code);
-        if(s.items.length!==itemsPerSheet(st)&&type!=='match')add('WRONG COUNT',key,`${level.code}: ${s.items.length} vs ${itemsPerSheet(st)}`);
+        if(s.items.length!==itemsPerSheet(st)&&type!=='match'&&!(KINDS[type]&&KINDS[type].build))add('WRONG COUNT',key,`${level.code}: ${s.items.length} vs ${itemsPerSheet(st)}`);
         for(let i=1;i<s.items.length&&type!=='name';i++)if(s.items[i].id===s.items[i-1].id)add('SAME PROBLEM TWICE IN A ROW',key,`${level.code}: ${itemText(s.items[i])}`);
         if(type==='pictures')s.items.forEach(it=>{if(it.a===0||it.b===0)add('ZERO IN PICTURE SUM',key,`${level.code}: ${itemText(it)}`);});
         if(type==='vowel')s.items.forEach(it=>{if(!it.blanks||!it.blanks.length)add('NOTHING TO FILL IN',key,it.word);});

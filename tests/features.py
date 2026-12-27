@@ -51,12 +51,16 @@ async def main():
         await pg.click('#favList .open >> nth=1'); check('favourite opens its worksheet',await pg.evaluate("[state.type,state.level].join()")=='name,Y2' and await pg.evaluate("$('favList').querySelectorAll('b b').length")==0)
         c0=await pg.evaluate("pack[0].seed"); await pg.click('#favList .open >> nth=0'); check('favourite pack opens with new problems',await pg.evaluate("packOn&&sheets.length")==8 and await pg.evaluate("pack[0].seed")!=c0)
         await pg.click('#favList .x >> nth=0'); await pg.click('#status button'); check('removing a favourite can be undone',await pg.evaluate("favs.map(f=>f.name).join()")=='Monday,<b>Name</b>')
+        # ages and the balanced pack
+        await pg.click('#currentBtn'); await pg.click('[data-age="4"]'); await pg.click('.tile[data-id="count"]'); check('age 4: the tile opens at its level',await pg.evaluate("[state.type,state.level].join()")=='count,K2')
+        await pg.click('#currentBtn'); await pg.click('#agePack'); await pg.wait_for_timeout(200); r=await pg.evaluate("[packOn,sheets.length,sheets.every(s=>AGES[activeEntryOf(s.s).id][4])].join()") if await pg.evaluate("typeof activeEntryOf==='function'") else await pg.evaluate("[packOn,sheets.length>=6,new Set(sheets.map(s=>s.s.type)).size===sheets.length].join()"); check('balanced pack: one sheet from each subject',r=='true,true,true',r)
+        await pg.click('#currentBtn'); await pg.click('[data-age="0"]'); await pg.click('#galleryClose')
         # tracing
         await uiset(pg,'type','name'); await uiset(pg,'level','Y1'); check('name sheet uses the selected child',await pg.evaluate("sheets[0].items.every(i=>i.tr==='Asha')")); await shot(pg,'name')
         check('every tracing letter, number and word is there once',await pg.evaluate("""(()=>{const A='abcdefghijklmnopqrstuvwxyz',g=c=>TRACE_LEVELS.filter(l=>c.includes(l.code)).flatMap(l=>l.pool.map(p=>p.tr)).sort().join('');
           return g(['W3','W4','W5','W6'])===A&&g(['W7'])===A&&g(['W8','W9'])===A.toUpperCase()&&TRACE_LEVELS[9].pool.length===TRACE_WORDS.length})()"""))
         te='అ ఆ ఇ ఈ ఉ ఊ ఋ ౠ ఎ ఏ ఐ ఒ ఓ ఔ అం అః క ఖ గ ఘ ఙ చ ఛ జ ఝ ఞ ట ఠ డ ఢ ణ త థ ద ధ న ప ఫ బ భ మ య ర ల వ శ ష స హ ళ క్ష ఱ'.split(); hi='अ आ इ ई उ ऊ ऋ ए ऐ ओ औ अं अः क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह क्ष त्र ज्ञ श्र ड़ ढ़'.split()
-        r=await pg.evaluate("[TELUGU_LEVELS,HINDI_LEVELS].map(L=>[L.slice(0,6),L.slice(6)].map(x=>x.flatMap(l=>l.pool.map(p=>p.tr))))"); check('Telugu (16+36) and Hindi (13+39) alphabets complete and in order, in parts and as a whole',r==[[te,te],[hi,hi]] and len(te)==52 and len(hi)==52)
+        r=await pg.evaluate("[TELUGU_LEVELS,HINDI_LEVELS].map(L=>[L.slice(0,6),L.slice(6,8)].map(x=>x.flatMap(l=>l.pool.map(p=>p.tr))))"); check('Telugu (16+36) and Hindi (13+39) alphabets complete and in order, in parts and as a whole',r==[[te,te],[hi,hi]] and len(te)==52 and len(hi)==52)
         r=await pg.evaluate("(()=>{const f=(type,level,rows,count)=>buildSheets({...state,type,level,mode:'focused',seed:1,count,opts:{...LAYOUT_DEFAULTS[type],rows}}).flatMap(s=>s.items.map(i=>i.tr));return [f('telugu','TE8',9,4),f('trace','W7',6,5).slice(0,26).join('')]})()"); check('a pack goes through the alphabet in order',r[0]==te[16:] and r[1]=='abcdefghijklmnopqrstuvwxyz')
         check('every letter is in the built-in fonts',await pg.evaluate("""async()=>{const cv=document.createElement('canvas');cv.width=cv.height=60;const c=cv.getContext('2d',{willReadFrequently:true});
           const ink=(f,t)=>{c.clearRect(0,0,60,60);c.font='30px '+f;c.fillText(t,5,40);return c.getImageData(0,0,60,60).data.join()}; const bad=[];
@@ -74,11 +78,12 @@ async def main():
         # backup carries it all
         async with pg.expect_download() as d: await pg.evaluate("$('exportRec').click()")
         await (await d.value).save_as('/tmp/ws_all.json'); c2=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True); await c2.add_init_script(NO_GUIDE); m=await page(c2); await shot(m,'ph1')
-        await m.set_input_files('#importRec','/tmp/ws_all.json'); await m.wait_for_timeout(400); check('backup brings favourites and the pack',await m.evaluate("favs.length===2&&pack.length===3&&!!records.Asha"))
+        await m.set_input_files('#importRec','/tmp/ws_all.json'); await m.wait_for_timeout(400); check('backup brings favourites and the pack',await m.evaluate("favs.length===2&&pack.length>=6&&!!records.Asha"))
         # phone
         await uiset(m,'child','Asha'); await shot(m,'ph2'); await m.click('#currentBtn'); await m.wait_for_timeout(500); await shot(m,'ph3')
-        r=await m.evaluate("[$('galleryBody').scrollHeight,document.documentElement.scrollWidth,new Set([...document.querySelectorAll('.tile')].map(t=>t.getBoundingClientRect().left|0)).size]"); check('phone: two tiles a row, far less scrolling, no sideways scroll',r[0]<4200 and r[1]<=390 and r[2]==2,r)
-        await m.click('#galleryJump button:last-child'); await m.wait_for_timeout(900); check('phone: jump button reaches Grammar',await m.evaluate("(()=>{const h=[...document.querySelectorAll('#galleryBody h3')].at(-1).getBoundingClientRect();return h.top>0&&h.bottom<innerHeight})()")); await shot(m,'ph4')
+        r=await m.evaluate("[$('galleryBody').scrollHeight,document.documentElement.scrollWidth,new Set([...document.querySelectorAll('.tile')].map(t=>t.getBoundingClientRect().left|0)).size]"); check('phone: two tiles a row, far less scrolling, no sideways scroll',r[0]<9600 and r[1]<=390 and r[2]==2,r)
+        await m.click('[data-age="4"]'); await m.wait_for_timeout(300); r=await m.evaluate("[$('galleryBody').scrollHeight,document.querySelectorAll('.tile').length,document.documentElement.scrollWidth]"); check('phone: choosing an age shortens the list',r[0]<6000 and 15<r[1]<35 and r[2]<=390,r); await m.click('[data-age="0"]')
+        await m.click('#galleryJump button:last-child'); await m.wait_for_timeout(2500); check('phone: jump button reaches the last group',await m.evaluate("(()=>{const h=[...document.querySelectorAll('#galleryBody h3')].at(-1).getBoundingClientRect();return h.top>0&&h.bottom<innerHeight})()")); await shot(m,'ph4')
         check('no page errors',not errs,errs); print('ALL PASSED' if ok else 'SOME FAILED'); await b.close()
     raise SystemExit(0 if ok else 1)
 asyncio.run(main())

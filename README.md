@@ -1,6 +1,6 @@
 # Worksheet Maker
 
-Printable maths, phonics and grammar worksheets for ages 3 to 7, served by GitHub Pages at **https://ws.kadali.uk**.
+Printable worksheets for ages 3 to 7: writing, numbers, shapes, time, reading, grammar, Telugu, Hindi, feelings and the world, served by GitHub Pages at **https://ws.kadali.uk**.
 
 ## Static and fully local
 The site is a single static page with no server code, no sign-up, no analytics and no cookies. Worksheets, answer keys, PDFs and printing are all made in the visitor's browser, and child progress and printed-sheet records stay in that browser's local storage. Nothing is uploaded, and the page's Content-Security-Policy only allows requests to this site itself.
@@ -8,11 +8,11 @@ The site is a single static page with no server code, no sign-up, no analytics a
 Everything is self-hosted: `index.html` is the app (built from `src/index.html`), `sw.js` provides offline mode, `manifest.webmanifest` and `icons/` make it installable, `robots.txt` and `sitemap.xml` help search engines, and `vendor/` holds the PDF library (jsPDF, MIT). The Andika and Fredoka fonts (SIL Open Font License, licences in `vendor/fonts/`) are embedded in `index.html`, so visitors' browsers don't contact any other site.
 
 ## Change the app
-Edit `src/index.html`, never the `index.html` in the root: the build overwrites that one.
+Edit the files in `src/`, never the `index.html` in the root: the build overwrites that one. To add a worksheet, copy one of the kinds in `src/sheets.js`, then add a tile to `GALLERY` and ages to `AGES` in `src/index.html`.
 
 | Folder | What it holds |
 |---|---|
-| `src/` | The app's source, one file |
+| `src/` | The app's source: `index.html`, and `sheets.js` with the newer worksheets |
 | `tools/` | `build.py`, and the template for `sw.js` |
 | `tests/` | Checks that run the app in Chrome |
 
@@ -28,6 +28,7 @@ Edit `src/index.html`, never the `index.html` in the root: the build overwrites 
 | `progress.py` | Marking, saving and restoring results |
 | `audit.py` | Every sheet type and level: text off the page, overlaps, wrong counts. Known note: short-a vowel sheets with 10 rows have 12 words, not 20 |
 | `dots.py` | Dotted tracing letters cover every stroke, and the chosen number of copies is printed |
+| `kinds.py` | Works out every answer for the worksheets in `sheets.js`, and checks their sentences and word lists |
 | `answers.py` | Works out every answer again and compares it with the answer key |
 | `grammar.py` | a/an, plurals and verbs. Known false alarms: monkeys, keys, octopuses, turkeys |
 | `poss.py`, `names.py` | His/her/their sentences and the name boxes |
