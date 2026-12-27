@@ -10,6 +10,9 @@ Everything is self-hosted: `index.html` is the app, `sw.js` provides offline mod
 ## Offline mode
 After the first visit the site opens without internet. `sw.js` (a service worker) keeps a copy of `index.html` and the PDF library in the visitor's browser. When online, the newest page is always fetched first, so updates arrive as usual; if the network is gone or takes more than 4 seconds, the saved copy is used. It only stores this site's own files and sends nothing anywhere.
 
+## Updates
+Every push changes `sw.js` (its cache name is a hash of the files), so browsers fetch the new version. Installed apps check when they open, when they come back to the front, and every hour; when a newer version has downloaded, a bar offers **Reload**. It never reloads by itself, so a sheet being marked is not lost. The version and a **Check for updates** link are at the bottom of the settings panel. Push `index.html` and `sw.js` together.
+
 ## Install as an app
 Chrome and supported browsers offer to install the site (`manifest.webmanifest` and `icons/`). The **Install app** button in the top bar appears when the browser offers it and opens the browser's own install window. On iPhone and iPad the button explains Safari's **Share → Add to Home Screen**. The installed app uses the same offline copy, so it opens without internet.
 
