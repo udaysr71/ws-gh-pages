@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the published site from src/index.html. Run from anywhere: python3 tools/build.py
-Writes index.html, sw.js, robots.txt and sitemap.xml in the root of the repo. Do not edit those by hand.
+Writes index.html, sw.js, version.json, robots.txt and sitemap.xml in the root of the repo. Do not edit those by hand.
 The build adds the security policy, offline cache, install and search tags, and the version number."""
 import hashlib, datetime
 from pathlib import Path
@@ -28,7 +28,8 @@ srv=src.replace(dev,csp+head.replace('__BUILD__',build)+local)
 (R/'index.html').write_text(srv,encoding='utf-8')
 extra=b''.join((R/f).read_bytes() for f in ['vendor/jspdf.umd.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png'])
 ver=hashlib.sha256(srv.encode()+extra).hexdigest()[:12]
-(R/'sw.js').write_text((R/'tools/sw.template.js').read_text(encoding='utf-8').replace('__VERSION__',ver),encoding='utf-8')
+(R/'sw.js').write_text((R/'tools/sw.template.js').read_text(encoding='utf-8').replace('__VERSION__',ver).replace('__BUILD__',build),encoding='utf-8')
+(R/'version.json').write_text('{"build":"'+build+'"}\n',encoding='utf-8')
 today=datetime.date.today().isoformat()
 (R/'robots.txt').write_text('User-agent: *\nAllow: /\nDisallow: /src/\nDisallow: /tests/\nDisallow: /tools/\n\nSitemap: '+SITE+'sitemap.xml\n')
 (R/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>'+SITE+'</loc><lastmod>'+today+'</lastmod></url>\n</urlset>\n')

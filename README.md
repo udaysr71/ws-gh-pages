@@ -16,16 +16,18 @@ Edit `src/index.html`, never the `index.html` in the root: the build overwrites 
 | `tools/` | `build.py`, and the template for `sw.js` |
 | `tests/` | Checks that run the app in Chrome |
 
-1. Build (Python 3, nothing to install): `python3 tools/build.py`. It writes `index.html`, `sw.js`, `robots.txt` and `sitemap.xml`.
+1. Build (Python 3, nothing to install): `python3 tools/build.py`. It writes `index.html`, `sw.js`, `version.json`, `robots.txt` and `sitemap.xml`.
 2. Test: `pip install playwright && playwright install chromium`, then `python3 tests/reprint.py` and so on.
 
 | Test | What it checks |
 |---|---|
 | `reprint.py` | Exact reprints, full storage, backups, the For my child mode, phone layout |
 | `theme.py` | Contrast in every window, and one printed page per sheet |
+| `everything.py` | Clicks every control on the built site, plus keyboard, offline, blocked storage and small screens |
 | `features.py` | Tracing, last setup, next sheet, mixed packs, favourites, progress page |
 | `progress.py` | Marking, saving and restoring results |
 | `audit.py` | Every sheet type and level: text off the page, overlaps, wrong counts. Known note: short-a vowel sheets with 10 rows have 12 words, not 20 |
+| `answers.py` | Works out every answer again and compares it with the answer key |
 | `grammar.py` | a/an, plurals and verbs. Known false alarms: monkeys, keys, octopuses, turkeys |
 | `poss.py`, `names.py` | His/her/their sentences and the name boxes |
 | `update.py` | Offline mode and the update bar, on the built site |
@@ -40,7 +42,7 @@ A sheet's saved copy holds everything needed to draw it, so its code prints the 
 After the first visit the site opens without internet. `sw.js` (a service worker) keeps a copy of `index.html` and the PDF library in the visitor's browser. When online, the newest page is always fetched first, so updates arrive as usual; if the network is gone or takes more than 4 seconds, the saved copy is used. It only stores this site's own files and sends nothing anywhere.
 
 ## Updates
-Every push changes `sw.js` (its cache name is a hash of the files), so browsers fetch the new version. Installed apps check when they open, when they come back to the front, and every hour; when a newer version has downloaded, a bar offers **Reload**. It never reloads by itself, so a sheet being marked is not lost. The version and a **Check for updates** link are at the bottom of the settings panel. Push `index.html` and `sw.js` together.
+Every push changes `sw.js` (its cache name is a hash of the files), so browsers fetch the new version. Installed apps check when they open, when they come back to the front, and every hour; when a newer version has downloaded, a bar offers **Reload**. It never reloads by itself, so a sheet being marked is not lost. The version and a **Check for updates** link are at the bottom of the settings panel. Push `index.html`, `sw.js` and `version.json` together. **Check for updates** compares the open page with `version.json` on the site. After a push, GitHub can take a few minutes to send the new files.
 
 ## Install as an app
 Chrome and supported browsers offer to install the site (`manifest.webmanifest` and `icons/`). The **Install app** button in the top bar appears when the browser offers it and opens the browser's own install window. On iPhone and iPad the button explains Safari's **Share → Add to Home Screen**. The installed app uses the same offline copy, so it opens without internet.
