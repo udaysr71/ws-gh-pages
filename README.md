@@ -27,6 +27,7 @@ Edit `src/index.html`, never the `index.html` in the root: the build overwrites 
 | `features.py` | Tracing, last setup, next sheet, mixed packs, favourites, progress page |
 | `progress.py` | Marking, saving and restoring results |
 | `audit.py` | Every sheet type and level: text off the page, overlaps, wrong counts. Known note: short-a vowel sheets with 10 rows have 12 words, not 20 |
+| `dots.py` | Dotted tracing letters cover every stroke, and the chosen number of copies is printed |
 | `answers.py` | Works out every answer again and compares it with the answer key |
 | `grammar.py` | a/an, plurals and verbs. Known false alarms: monkeys, keys, octopuses, turkeys |
 | `poss.py`, `names.py` | His/her/their sentences and the name boxes |

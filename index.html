@@ -26,7 +26,7 @@
 <meta property="og:image" content="https://ws.kadali.uk/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Worksheet Maker","url":"https://ws.kadali.uk/","description":"Free printable maths and phonics worksheets for children aged 3 to 7, with answer keys, research-based levels and practice modes. Runs in the browser and works offline.","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"inLanguage":"en","educationalLevel":"Early years and primary (ages 3 to 7)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-<script>window.__offlineBuild=true;window.__build='2026-12-27.7da70c';document.documentElement.classList.add('offline');</script>
+<script>window.__offlineBuild=true;window.__build='2026-12-27.d9f28a';document.documentElement.classList.add('offline');</script>
 <script src="vendor/jspdf.umd.min.js"></script>
 <style>
 /* tracing fonts, made by tools/fonts.py */
@@ -1147,6 +1147,8 @@ const NAME_LEVELS=[
 ];
 [...TRACE_LEVELS,...TELUGU_LEVELS,...HINDI_LEVELS,...NAME_LEVELS].forEach(l=>{l.range=0;});
 const TRACE_TYPES={trace:TRACE_LEVELS,telugu:TELUGU_LEVELS,hindi:HINDI_LEVELS,name:NAME_LEVELS}, isTrace=t=>Object.hasOwn(TRACE_TYPES,t);
+/* how many grey copies of one letter fit with these settings */
+function traceRoom(){const s={...state,opts:{...state.opts,help:'all'},count:1}, sh=buildSheets(s)[0], [W,H]=PAPER[state.paper], cv=document.createElement('canvas'); cv.width=cv.height=1; layoutTrace(cv.getContext('2d'),s,sh,W,H,false); return Math.max(1,sh.room||1);}
 /* the name in the box, or the selected child's name */
 const traceName=o=>(nameList(o.name||'')[0]||nameList(currentChild())[0]||'Asha');
 const graphemes=w=>typeof Intl!=='undefined'&&Intl.Segmenter?[...new Intl.Segmenter().segment(w)].map(x=>x.segment):[...w];
@@ -1471,8 +1473,8 @@ function defaultTitle(s,level){
   return 'Where Does It Go?';
 }
 function defaultInstr(s,level){
-  if(s.type==='trace'&&level.code==='W1')return s.opts.help==='fade'?'Start at the dot. Trace the grey shapes, then draw your own.':'Start at the dot. Trace the grey shapes.';
-  if(isTrace(s.type)){const w=s.type==='name'?'grey letters':level.code==='W2'?'grey numbers':level.code==='W10'?'grey words':'grey letters';return `Trace the ${w}.`+(s.opts.help==='fade'?' Then write your own.':'');}
+  if(s.type==='trace'&&level.code==='W1')return s.opts.help==='all'?'Start at the dot. Trace the grey shapes.':'Start at the dot. Trace the grey shapes, then draw your own.';
+  if(isTrace(s.type)){const w=s.type==='name'?'grey letters':level.code==='W2'?'grey numbers':level.code==='W10'?'grey words':'grey letters';return `Trace the ${s.opts.ink==='dots'?w.replace('grey','dotted'):w}.`+(s.opts.help==='all'?'':' Then write your own.');}
   if(s.type==='numberline')return 'Finish the number sentences. Use the number lines to help.';
   if(s.type==='stacked')return 'Work out each answer. Write it under the line.';
   if(s.type==='vowel'){const m=s.opts.blank;
@@ -2104,8 +2106,48 @@ function traceShape(ctx,kind,x,y,w,h){   // returns where the pencil starts
 /* Where the four lines sit on the letters of each script, as parts of the font size: top line, second line, baseline (0), bottom line. */
 const ZONES={print:{fam:'"WS Print",'+BODY,top:0.77,mid:0.42,low:0.36},telugu:{fam:BODY,top:0.75,mid:0.48,low:0.27},hindi:{fam:BODY,top:0.9,mid:0.63,low:0.24}};
 const zoneOf=t=>/[\u0c00-\u0c7f]/.test(t)?ZONES.telugu:/[\u0900-\u097f]/.test(t)?ZONES.hindi:ZONES.print;
+/* Dotted letters: one row of dots along the middle of each pen stroke. The letter is drawn large, thinned to a line one pixel wide,
+   split into strokes where lines meet, and dots are set at equal steps along each stroke. Works for any letter or name.
+   Returns points as parts of the font size, from the left end of the baseline. */
+const DOTS=new Map();
+function dotLetters(t,fam){
+  const key=fam+'|'+t; if(DOTS.has(key))return DOTS.get(key);
+  const E=150, pad=24, cv=document.createElement('canvas'), c=cv.getContext('2d',{willReadFrequently:true}), f=`400 ${E}px ${fam}`; c.font=f;
+  const W=cv.width=Math.ceil(c.measureText(t).width)+pad*2+30, H=cv.height=Math.round(E*1.7), by=Math.round(E*1.15); c.font=f; c.fillText(t,pad,by);
+  const px=c.getImageData(0,0,W,H).data, on=new Uint8Array(W*H); let area=0; for(let i=0;i<W*H;i++)if(px[i*4+3]>127){on[i]=1;area++;}
+  const N=[-W,-W+1,1,W+1,W,W-1,-1,-W-1];
+  const parts=[], got=new Uint8Array(W*H); for(let i=0;i<W*H;i++)if(on[i]&&!got[i]){const g=[i]; got[i]=1; for(let q=0;q<g.length;q++)for(const d of N){const k=g[q]+d; if(on[k]&&!got[k]){got[k]=1;g.push(k);}} parts.push(g);}   // separate parts, such as a dot above
+  for(let go=true;go;){go=false; for(const odd of [0,1]){const off=[];   // Guo-Hall thinning: keeps diagonals whole
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x; if(!on[i])continue; const [a,b,c1,d,e,f1,g,h]=N.map(k=>on[i+k]);
+      const C=(!a&&(b||c1)?1:0)+(!c1&&(d||e)?1:0)+(!e&&(f1||g)?1:0)+(!g&&(h||a)?1:0); if(C!==1)continue;
+      const n=Math.min((h|a)+(b|c1)+(d|e)+(f1|g),(a|b)+(c1|d)+(e|f1)+(g|h)); if(n<2||n>3)continue;
+      if(odd?(a||b||!d)&&c1:(e||f1||!h)&&g)continue; off.push(i);}
+    if(off.length){go=true;off.forEach(i=>{on[i]=0;});}}}
+  const pts=[]; for(let i=0;i<W*H;i++)if(on[i])pts.push(i);
+  const near=(i,test)=>N.map(d=>i+d).filter(j=>on[j]&&test(j)), joint=new Map(), hubs=[];   // hubs: places where strokes meet
+  const isJ=i=>{let a=0; for(let k=0;k<8;k++)if(!on[i+N[k]]&&on[i+N[(k+1)%8]])a++; return a>2;}; pts.filter(isJ).forEach(i=>joint.set(i,-1));
+  for(const i of joint.keys()){if(joint.get(i)>=0)continue; const g=[i]; joint.set(i,hubs.length); for(let q=0;q<g.length;q++)near(g[q],j=>joint.get(j)===-1).forEach(j=>{joint.set(j,hubs.length);g.push(j);}); hubs.push([g.reduce((a,j)=>a+j%W,0)/g.length,g.reduce((a,j)=>a+Math.floor(j/W),0)/g.length]);}
+  const width=area/Math.max(1,pts.length), seen=new Set(), step=E*0.088, out=[], put=(x,y,gap)=>{if(!out.some(p=>Math.hypot(p[0]-x,p[1]-y)<gap))out.push([x,y]);};
+  const free=j=>!joint.has(j)&&!seen.has(j), strokes=[];
+  const walk=i0=>{const p=[i0]; seen.add(i0); for(let i=i0;;){const nx=near(i,free); if(!nx.length)break; i=nx.sort((a,b)=>(Math.abs(a-i)===1||Math.abs(a-i)===W?0:1)-(Math.abs(b-i)===1||Math.abs(b-i)===W?0:1))[0]; seen.add(i); p.push(i);} return p;};
+  const ends=pts.filter(i=>!joint.has(i)&&near(i,j=>!joint.has(j)).length<=1); [...ends,...pts].forEach(i=>{if(free(i))strokes.push(walk(i));});
+  hubs.forEach(h=>put(h[0],h[1],step*0.6));
+  for(const p of strokes){
+    const hub=i=>{const j=near(i,q=>joint.has(q))[0]; return j===undefined?null:hubs[joint.get(j)];}, a=hub(p[0]), b=hub(p[p.length-1]), xy=p.map(i=>[i%W,Math.floor(i/W)]);
+    const loop=!a&&!b&&p.length>12&&Math.hypot(xy[0][0]-xy[p.length-1][0],xy[0][1]-xy[p.length-1][1])<3;
+    if(p.length<width*0.75&&(a?!b:b))continue;   // a stub left by the thinning, not a stroke
+    let line=xy.map((_,i)=>{const lo=Math.max(0,i-3),hi=Math.min(xy.length-1,i+3),m=Math.min(i-lo,hi-i),w=xy.slice(i-m,i+m+1);return [w.reduce((q,v)=>q+v[0],0)/w.length,w.reduce((q,v)=>q+v[1],0)/w.length];});
+    if(a)line=[a,...line]; if(b)line=[...line,b]; if(loop)line.push(line[0]);
+    const at=[0]; for(let i=1;i<line.length;i++)at.push(at[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));
+    const len=at[at.length-1], n=Math.max(1,Math.round(len/step)); for(let k=0,i=1;k<=n;k++){const d=len*k/n; while(i<line.length-1&&at[i]<d)i++; const q=line.length>1?(d-at[i-1])/((at[i]-at[i-1])||1):0, u=line[Math.max(0,i-1)], v=line[i]||u; put(u[0]+(v[0]-u[0])*q,u[1]+(v[1]-u[1])*q,step*0.6);}
+  }
+  // every part keeps at least one dot, and a thick end or blob that the line does not reach gets one too
+  for(const g of parts){for(let guard=0;guard<6;guard++){const far=g.filter(i=>!out.some(p=>Math.hypot(p[0]-i%W,p[1]-Math.floor(i/W))<E*0.1)); if(!far.length||(far.length<30&&out.length&&g.length>far.length))break;
+    const m=[far.reduce((q,i)=>q+i%W,0)/far.length,far.reduce((q,i)=>q+Math.floor(i/W),0)/far.length]; let best=far[0],bd=1e9; for(const i of far){const d=Math.hypot(i%W-m[0],Math.floor(i/W)-m[1]); if(d<bd){bd=d;best=i;}} out.push([best%W,Math.floor(best/W)]);}}
+  const res=out.map(([x,y])=>[(x+0.5-pad)/E,(y+0.5-by)/E]); if(!document.fonts||document.fonts.check(f,t))DOTS.set(key,res); return res;   // not kept if the font was still loading
+}
 function layoutTrace(ctx,s,sheet,W,H,isKey){
-  const y0=drawHeader(ctx,s,sheet,W,H,isKey)-1, items=sheet.items, n=items.length, o=s.opts, x0=MARGIN, x1=W-MARGIN, down=o.dir==='down', fade=o.help==='fade', shapes=items[0]&&items[0].kind==='line';
+  const y0=drawHeader(ctx,s,sheet,W,H,isKey)-1, items=sheet.items, n=items.length, o=s.opts, x0=MARGIN, x1=W-MARGIN, down=o.dir==='down', fade=o.help==='fade', only=o.help==='count'?Math.max(1,o.reps||5):0, dots=o.ink==='dots', shapes=items[0]&&items[0].kind==='line';
   const R=ruleOf(o), room=H-14-y0, all=R.all; let L=Math.max(1,Math.floor((room+R.gap)/(all+R.gap))); if(!down)L=Math.max(L,n);
   // a very long name is made narrower in columns, so every letter gets at least three lines
   const pitch=Math.min(all+R.gap*1.6,(room-all)/Math.max(1,L-1)), z0=zoneOf(items.map(i=>i.tr).join('')), k=all/(z0.top+z0.low);
@@ -2119,8 +2161,8 @@ function layoutTrace(ctx,s,sheet,W,H,isKey){
     if(it.kind==='word')picture(ctx,it,x+(w-all)/2,lineY(i),all,o.bw);
     if(it.kind==='num'){const c=+it.tr, st=down?Math.min(all*0.29,(w-3)/5):all*0.29, r=st*0.33, per=Math.min(5,c), px=x+(w-(per-1)*st)/2; ctx.fillStyle='#1f3a93'; for(let d=0;d<c;d++){ctx.beginPath();ctx.arc(down?px+(d%5)*st:x+r+(d%5)*st,lineY(i)+all*(c>5?0.32:0.45)+Math.floor(d/5)*st,r,0,7);ctx.fill();}}};
   const one=(it,x,i,model,w,dot=true)=>{   // one letter, word or shape with its left edge at x
-    if(it.kind!=='line'){const f=sizeOf(it); txt(ctx,it.tr,x,baseY(i),{size:f.size*(it.fit||1),fam:f.fam,color:model?'#222':'#b3bac7'}); return;}
-    ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=model?0.9:0.8; ctx.strokeStyle=model?'#222':'#a3abba'; if(!model)ctx.setLineDash([0.3,1.7]);
+    if(it.kind!=='line'){const f=sizeOf(it); if(dots&&!model){const z=f.size*(it.fit||1); ctx.fillStyle='#7f899c'; for(const [dx,dy] of dotLetters(it.tr,f.fam)){ctx.beginPath();ctx.arc(x+dx*z,baseY(i)+dy*z,z*0.023,0,7);ctx.fill();} return;} txt(ctx,it.tr,x,baseY(i),{size:f.size*(it.fit||1),fam:f.fam,color:model?'#222':'#b3bac7'}); return;}
+    ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=model?0.9:0.8; ctx.strokeStyle=model?'#222':'#a3abba'; if(!model&&dots)ctx.setLineDash([0.3,1.7]);
     const h=all*0.9, [sx,sy]=traceShape(ctx,it.tr,x,lineY(i)+all*0.05,w,h); ctx.stroke(); ctx.restore(); if(!dot)return; ctx.fillStyle='#1f3a93'; ctx.beginPath(); ctx.arc(sx,sy,0.95,0,7); ctx.fill();};
   const widthOf=it=>{if(it.kind==='line')return all*0.9; const f=sizeOf(it); return measure(ctx,it.tr,f.size,{fam:f.fam});};
   const things=items.map(it=>({...it,w:widthOf(it)}));
@@ -2129,9 +2171,9 @@ function layoutTrace(ctx,s,sheet,W,H,isKey){
     let line=0; things.forEach((it,j)=>{
       const count=Math.floor(L/n)+(j<L%n?1:0), avail=x1-x0-lead; if(it.w>avail){it.fit=avail/it.w;it.w=avail;}
       const joined=['zigzag','wave','arch'].includes(it.tr), step=joined?it.w:it.kind==='line'?it.w*1.3:Math.max(it.w+all*0.42,all*0.72), cols=Math.max(1,Math.floor((avail+(step-it.w))/step+1e-6));
-      const grey=fade?(cols===1?Math.ceil(count/2):Math.ceil(cols*count/2)):cols*count; let c=0;
+      const grey=only?only+1:fade?(cols===1?Math.ceil(count/2):Math.ceil(cols*count/2)):cols*count; sheet.room=Math.max(j?sheet.room:0,cols*count-1); let c=0;
       for(let q=0;q<count;q++,line++){rules(line,x0+lead,x1); if(!q)extra(it,x0,line,lead);
-        for(let m=0;m<cols;m++,c++)if(c<grey||(m===0&&cols>1))one(it,x0+lead+0.8+m*step,line,c===0,it.w,!joined||m===0);}
+        for(let m=0;m<cols;m++,c++)if(c<grey||(fade&&m===0&&cols>1))one(it,x0+lead+0.8+m*step,line,c===0,it.w,!joined||m===0);}
     });
   }else{
     const need=Math.max(...things.map(t=>t.w))+all*0.3, avail=x1-x0, fit=Math.max(1,Math.min(n,Math.max(Math.floor(avail/Math.min(need,avail)),Math.ceil(n/Math.max(1,Math.floor(L/3)))))), bands=Math.ceil(n/fit), cols=Math.ceil(n/bands), per=Math.max(2,Math.floor(L/bands)), colW=avail/cols;
@@ -2140,7 +2182,7 @@ function layoutTrace(ctx,s,sheet,W,H,isKey){
       row.forEach((it,c)=>{const cx=x0+colW*c; if(it.w>colW-2){it.fit=(colW-2)/it.w;it.w=colW-2;}
         if(c)ln(ctx,cx,lineY(first),cx,lineY(first+count-1)+all,0.15,'#ccd2de');
         if(head)extra(it,cx,first,colW);
-        const lines=count-head, grey=fade?Math.max(1,Math.ceil(lines/2)):lines; for(let q=0;q<grey;q++)one(it,cx+(colW-it.w)/2,first+head+q,q===0,it.w);});}
+        const lines=count-head; sheet.room=Math.max(b||c?sheet.room:0,lines-1); const grey=only?Math.min(lines,only+1):fade?Math.max(1,Math.ceil(lines/2)):lines; for(let q=0;q<grey;q++)one(it,cx+(colW-it.w)/2,first+head+q,q===0,it.w);});}
   }
   drawFooter(ctx,s,sheet,W,H,isKey);
 }
@@ -2176,10 +2218,10 @@ const LAYOUT_DEFAULTS={
   scramble:{rows:10,case:'upper',pics:true,first:false,slots:'lines',colour:true,bw:false},
   chart:{missing:'half',shade:true},
   placement:{rows:8},
-  trace:{dir:'across',rows:6,help:'fade',size:'standard',bw:false},
-  telugu:{dir:'across',rows:6,help:'fade',size:'standard'},
-  hindi:{dir:'across',rows:6,help:'fade',size:'standard'},
-  name:{dir:'across',help:'fade',size:'standard',name:''},
+  trace:{dir:'across',rows:6,help:'fade',reps:5,ink:'solid',size:'standard',bw:false},
+  telugu:{dir:'across',rows:6,help:'fade',reps:5,ink:'solid',size:'standard'},
+  hindi:{dir:'across',rows:6,help:'fade',reps:5,ink:'solid',size:'standard'},
+  name:{dir:'across',help:'fade',reps:5,ink:'solid',size:'standard',name:''},
 };
 const STYLE_GRID={plain:[5,4],boxed:[6,5],drill:[6,5]};
 const state={type:'numberline',level:'A1',mode:'focused',count:1,seed:1,
@@ -2406,7 +2448,9 @@ function drawLayoutControls(){
   if(isTrace(t)){
     if(t==='name')h+=`<div class="opt field"><label class="lab" for="o_name">Name to trace</label><input type="text" id="o_name" value="${escapeHtml(o.name)}" placeholder="${escapeHtml(traceName({}))}" maxlength="30" autocomplete="off" spellcheck="false"><p class="hint">Leave it empty to use the selected child.</p></div>`;
     h+=sel('dir','Direction',[['across','Across: the same one along the line'],['down','Down: the same one in each column']]);
-    h+=sel('help','Grey letters to trace',[['fade','The first half, then the child writes'],['all','All of them']]);
+    h+=sel('help','Grey letters to trace',[['fade','The first half, then the child writes'],['count','Choose how many'],['all','All of them']]);
+    if(o.help==='count'){const most=traceRoom(); if(o.reps>most)o.reps=most; h+=nums(num('reps',t==='name'||state.level==='W10'?'Grey copies of each word':'Grey copies of each one',1,most));}
+    h+=sel('ink','Style of the grey letters',[['solid','Solid grey'],['dots','Dotted']]);
     h+=sel('size','Four-line ruling',[['small','Small, 12 mm'],['standard','Standard, 15 mm'],['large','Large, 21 mm']]);
     if(t!=='name'){const most=Math.min(traceMost(o),curLevel().pool.length); if(o.rows>most)o.rows=most; h+=nums(num('rows',state.level==='W10'?'Words on a sheet':state.level==='W1'?'Shapes on a sheet':state.level==='W2'?'Numbers on a sheet':'Letters on a sheet',1,most)); h+='<p class="hint">The page is always full. Fewer letters means more practice of each one.</p>';}
     if(state.level==='W10')h+=`<div class="opt">${chk('bw','Black and white pictures')}</div>`;}
@@ -2473,7 +2517,7 @@ const setupNow=()=>JSON.parse(JSON.stringify({...Object.fromEntries(SETUP_KEYS.m
 /* only known sheets, levels and options are taken from saved data or a backup file */
 function cleanSetup(x){
   if(!x||!TYPES[x.type]||!Object.hasOwn(TYPES,x.type))return null;
-  const d=LAYOUT_DEFAULTS[x.type], o={...d}; for(const k in d){const v=(x.opts||{})[k]; if(typeof v===typeof d[k]&&(typeof v!=='number'||(v>=1&&v<=15)))o[k]=typeof v==='string'?v.slice(0,300):v;}
+  const d=LAYOUT_DEFAULTS[x.type], o={...d}; for(const k in d){const v=(x.opts||{})[k]; if(typeof v===typeof d[k]&&(typeof v!=='number'||(v>=1&&v<=60)))o[k]=typeof v==='string'?v.slice(0,300):v;}
   const lv=TYPES[x.type].levels, int=(v,a,b)=>Math.max(a,Math.min(b,parseInt(v)||a));
   return {type:x.type,level:lv.some(l=>l.code===x.level)?x.level:lv[0].code,mode:MODE_WHY[x.mode]&&!ONE_MODE_ONLY(x.type)?x.mode:'focused',count:int(x.count,1,30),seed:int(x.seed,1,999999),
     title:String(x.title||'').slice(0,200),instr:String(x.instr||'').slice(0,300),opts:o};
