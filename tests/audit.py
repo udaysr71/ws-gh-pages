@@ -14,8 +14,8 @@ const VAR={
   pictures:[{style:'rows',rows:10},{style:'rows',rows:12},{style:'cards',rows:3},{style:'cards',rows:4},{style:'cards',rows:2}],
   neighbours:[{style:'before',rows:10},{style:'after',rows:12},{style:'beforeafter',rows:12},{style:'strips',rows:12},{style:'strips',rows:5}],
   placevalue:[{format:'blocks',rows:5,answer:'number'},{format:'blocks',rows:7,answer:'parts'},{format:'compose',rows:12,example:true},{format:'decompose',rows:12,example:true},{format:'match',rows:12},{format:'compose',rows:3}],
-  trace:[{rows:6,help:'fade'},{rows:8,help:'all'},{rows:3,help:'fade'}],
-  name:[{rows:5,help:'fade',name:'Asha'},{rows:8,help:'all',name:'Venkateshwaran'},{rows:3,help:'fade',name:'Jo'},{rows:8,help:'fade',name:'Mr Venkateshwaran'}],
+  ...Object.fromEntries(['trace','telugu','hindi'].map(t=>[t,[{rows:6},{rows:12,size:'small',help:'all'},{rows:7,size:'large'},{rows:1},{rows:12,dir:'down',help:'all'},{rows:12,dir:'down',size:'large'},{rows:5,dir:'down',size:'small'}]])),
+  name:['Asha','Venkateshwaran','Jo','Mr Venkateshwaran','వెంకటేశ్వరరావు','लक्ष्मीनारायण'].flatMap(name=>[{name},{name,help:'all',size:'large'},{name,dir:'down'},{name,dir:'down',size:'small',help:'all'}]),
   placement:[{rows:8},{rows:12},{rows:4}],
 };
 const [W,H]=PAPER.A4, cv=document.createElement('canvas'); cv.width=W; cv.height=H;

@@ -74,4 +74,5 @@ Child records, saved sheets, favourites, mixed packs, your last setup and your o
 - Pair programmed by [udaysr71](https://github.com/udaysr71) and [Claude](https://claude.ai).
 - [jsPDF](https://github.com/parallax/jsPDF) for PDF output (MIT licence).
 - [Andika](https://software.sil.org/andika/) by SIL International and [Fredoka](https://fonts.google.com/specimen/Fredoka) by Milena Brandão, both under the SIL Open Font License.
+- Tracing letters: [Edu SA Beginner](https://fonts.google.com/specimen/Edu+SA+Beginner) made upright, [Mandali](https://fonts.google.com/specimen/Mandali) for Telugu and [Mukta](https://fonts.google.com/specimen/Mukta) for Hindi, all under the SIL Open Font License. `tools/fonts.py` makes the small copies used here.
 - Pictures are emoji drawn by the visitor's own device.
