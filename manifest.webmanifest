@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Worksheet Maker",
   "short_name": "Worksheets",
-  "description": "Printable maths and reading practice for ages 1 to 7. Runs in your browser and works offline.",
+  "description": "Printable maths and reading practice for ages 3 to 7. Runs in your browser and works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

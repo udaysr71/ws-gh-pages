@@ -1,11 +1,40 @@
 # Worksheet Maker
 
-Printable maths and phonics worksheets for young children, served by GitHub Pages at **https://ws.kadali.uk**.
+Printable maths, phonics and grammar worksheets for ages 3 to 7, served by GitHub Pages at **https://ws.kadali.uk**.
 
 ## Static and fully local
 The site is a single static page with no server code, no sign-up, no analytics and no cookies. Worksheets, answer keys, PDFs and printing are all made in the visitor's browser, and child progress and printed-sheet records stay in that browser's local storage. Nothing is uploaded, and the page's Content-Security-Policy only allows requests to this site itself.
 
-Everything is self-hosted: `index.html` is the app, `sw.js` provides offline mode, `manifest.webmanifest` and `icons/` make it installable, `robots.txt` and `sitemap.xml` help search engines, and `vendor/` holds the PDF library (jsPDF, MIT). The Andika and Fredoka fonts (SIL Open Font License, licences in `vendor/fonts/`) are embedded in `index.html`, so visitors' browsers don't contact any other site.
+Everything is self-hosted: `index.html` is the app (built from `src/index.html`), `sw.js` provides offline mode, `manifest.webmanifest` and `icons/` make it installable, `robots.txt` and `sitemap.xml` help search engines, and `vendor/` holds the PDF library (jsPDF, MIT). The Andika and Fredoka fonts (SIL Open Font License, licences in `vendor/fonts/`) are embedded in `index.html`, so visitors' browsers don't contact any other site.
+
+## Change the app
+Edit `src/index.html`, never the `index.html` in the root: the build overwrites that one.
+
+| Folder | What it holds |
+|---|---|
+| `src/` | The app's source, one file |
+| `tools/` | `build.py`, and the template for `sw.js` |
+| `tests/` | Checks that run the app in Chrome |
+
+1. Build (Python 3, nothing to install): `python3 tools/build.py`. It writes `index.html`, `sw.js`, `robots.txt` and `sitemap.xml`.
+2. Test: `pip install playwright && playwright install chromium`, then `python3 tests/reprint.py` and so on.
+
+| Test | What it checks |
+|---|---|
+| `reprint.py` | Exact reprints, full storage, backups, the For my child mode, phone layout |
+| `theme.py` | Contrast in every window, and one printed page per sheet |
+| `features.py` | Tracing, last setup, next sheet, mixed packs, favourites, progress page |
+| `progress.py` | Marking, saving and restoring results |
+| `audit.py` | Every sheet type and level: text off the page, overlaps, wrong counts. Known note: short-a vowel sheets with 10 rows have 12 words, not 20 |
+| `grammar.py` | a/an, plurals and verbs. Known false alarms: monkeys, keys, octopuses, turkeys |
+| `poss.py`, `names.py` | His/her/their sentences and the name boxes |
+| `update.py` | Offline mode and the update bar, on the built site |
+
+## Colours
+All colours are named at the top of the styles in `src/index.html`. Use the names, not fixed colours. Yellow means selected, navy means an action, and each subject has its own exercise-book colour.
+
+## Reprints
+A sheet's saved copy holds everything needed to draw it, so its code prints the same sheet even after the word lists change. The newest 200 are kept in that browser. A sheet *number* gives the same problems only until the word lists or levels change.
 
 ## Offline mode
 After the first visit the site opens without internet. `sw.js` (a service worker) keeps a copy of `index.html` and the PDF library in the visitor's browser. When online, the newest page is always fetched first, so updates arrive as usual; if the network is gone or takes more than 4 seconds, the saved copy is used. It only stores this site's own files and sends nothing anywhere.
@@ -35,9 +64,9 @@ Feature requests and problems: please [open an issue](https://github.com/udaysr7
 4. When GitHub shows the certificate is ready, tick **Enforce HTTPS**.
 
 ## Update
-Replace the changed files (usually `index.html` and `sw.js` together) and commit. GitHub Pages updates within about a minute. Visitors who are online get the new version on their next visit; offline visitors keep using their saved copy until they are back online.
+Run the build, then commit `src/` together with the files it wrote. GitHub Pages updates within about a minute. Visitors who are online get the new version on their next visit; offline visitors keep using their saved copy until they are back online.
 
-Child records are stored only in each visitor's browser. Use **Back up records** / **Restore from backup** in the app to move them to another device.
+Child records, saved sheets, favourites, mixed packs, your last setup and your own names are stored only in each visitor's browser. Use **Back up records** / **Restore from backup** in the app to move them to another device.
 
 ## Credits
 - Pair programmed by [udaysr71](https://github.com/udaysr71) and [Claude](https://claude.ai).
