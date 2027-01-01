@@ -26,7 +26,7 @@ Edit the files in `src/`, never the `index.html` in the root: the build overwrit
 | `everything.py` | Clicks every control on the built site, plus keyboard, offline, blocked storage and small screens |
 | `features.py` | Tracing, last setup, next sheet, mixed packs, favourites, progress page |
 | `progress.py` | Marking, saving and restoring results |
-| `audit.py` | Every sheet type and level: text off the page, overlaps, wrong counts. Known note: short-a vowel sheets with 10 rows have 12 words, not 20 |
+| `audit.py` | Every sheet type and level: text off the page, overlaps, wrong counts. Known notes: short-a vowel sheets with 10 rows have 12 words, not 20; the "1" and "5" pictures in the Hindi and Telugu letter sheets are reported as overlaps but are not |
 | `dots.py` | Dotted tracing letters cover every stroke, and the chosen number of copies is printed |
 | `kinds.py` | Works out every answer for the worksheets in `sheets.js`, and checks their sentences and word lists |
 | `answers.py` | Works out every answer again and compares it with the answer key |
@@ -77,5 +77,5 @@ Child records, saved sheets, favourites, mixed packs, your last setup and your o
 - [jsPDF](https://github.com/parallax/jsPDF) for PDF output (MIT licence).
 - [Andika](https://software.sil.org/andika/) by SIL International and [Fredoka](https://fonts.google.com/specimen/Fredoka) by Milena Brandão, both under the SIL Open Font License.
 - Tracing letters: [Edu SA Beginner](https://fonts.google.com/specimen/Edu+SA+Beginner) made upright, [Mandali](https://fonts.google.com/specimen/Mandali) for Telugu and [Mukta](https://fonts.google.com/specimen/Mukta) for Hindi, all under the SIL Open Font License. `tools/fonts.py` makes the small copies used here.
-- Colouring pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, under the Apache License 2.0 (copy in `vendor/noto-emoji-LICENSE.txt`). We changed the artwork into outlines and added some details. The rangoli is our own.
+- Colouring pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, under the Apache License 2.0 (copy in `vendor/noto-emoji-LICENSE.txt`). We changed the artwork into outlines and added some details. The rangoli and the Indian things, such as the damru, thali, rakhi and thela, are our own drawings.
 - Other pictures are emoji drawn by the visitor's own device.

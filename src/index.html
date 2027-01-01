@@ -1147,9 +1147,9 @@ const NAME_LEVELS=[
 TRACE_LEVELS.push({code:'W11',group:'Words',name:'Common words: the, and, is…',why:'These words are in almost every sentence. Learn to read them at a glance.',pool:trPool('I a the to and is it in we he she you my me be no go so on at'.split(' '),'sight')},
   {code:'W12',group:'Words',name:'More common words: said, was, they…',why:'Many of these are not spelled the way they sound, so look, say, trace and write.',pool:trPool('was are said they have like come some what this that with for see look here there one two all'.split(' '),'sight')});
 TELUGU_LEVELS.push({code:'TE9',group:'Vowel signs',name:'Gunintalu: క కా కి కీ…',why:'Each consonant takes the vowel signs in the same order. The sheets go on letter by letter.',pool:trPool(TE_CONS.flatMap(c=>TE_SIGNS.map(v=>c+v)),'letter')},
-  {code:'TE10',group:'Words',name:'First words with pictures',why:'Say the word, trace it, then write it.',pool:TE_WORDS.map(([w,emoji])=>({id:'tr:'+w,tr:w,kind:'word',emoji}))});
+  {code:'TE10',group:'Words',name:'First words with pictures',why:'Say the word, trace it, then write it.',pool:TE_WORDS.map(([w,emoji,pic])=>({id:'tr:'+w,tr:w,kind:'word',emoji,pic}))});
 HINDI_LEVELS.push({code:'HI9',group:'Vowel signs',name:'Barakhadi: क का कि की…',why:'Each consonant takes the vowel signs in the same order. The sheets go on letter by letter.',pool:trPool(HI_CONS.flatMap(c=>HI_SIGNS.map(v=>c+v)),'letter')},
-  {code:'HI10',group:'Words',name:'First words with pictures',why:'Say the word, trace it, then write it.',pool:HI_WORDS.map(([w,emoji])=>({id:'tr:'+w,tr:w,kind:'word',emoji}))});
+  {code:'HI10',group:'Words',name:'First words with pictures',why:'Say the word, trace it, then write it.',pool:HI_WORDS.map(([w,emoji,pic])=>({id:'tr:'+w,tr:w,kind:'word',emoji,pic}))});
 [...TRACE_LEVELS,...TELUGU_LEVELS,...HINDI_LEVELS,...NAME_LEVELS].forEach(l=>{l.range=0;});
 const TRACE_TYPES={trace:TRACE_LEVELS,telugu:TELUGU_LEVELS,hindi:HINDI_LEVELS,name:NAME_LEVELS}, isTrace=t=>Object.hasOwn(TRACE_TYPES,t);
 /* how many grey copies of one letter fit with these settings */
@@ -1453,6 +1453,7 @@ function star(ctx,cx,cy,r,lw=0.3){ctx.strokeStyle='#222';ctx.lineWidth=lw;ctx.li
   for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.45:r;ctx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));}ctx.closePath();ctx.stroke();}
 function measure(ctx,s,size,opt={}){font(ctx,size,opt);return ctx.measureText(s).width;}
 function picture(ctx,item,x,y,size,bw){
+  if(Object.hasOwn(PICTURES,item.pic||'')){drawPicture(ctx,item.pic,x,y,size,null,!bw);return;}
   ctx.save(); if(bw)ctx.filter='grayscale(1)';
   font(ctx,size*0.82,{fam:EMOJI});ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';ctx.fillText(item.emoji,x+size/2,y+size*0.54);
   ctx.restore();
@@ -2250,9 +2251,17 @@ const GALLERY=[
   ]},
   {group:'Telugu and Hindi',short:'Languages',items:[
     {id:'telugu',type:'telugu',level:'TE1',name:'Trace Telugu letters',desc:'అ ఆ ఇ ఈ, క ఖ గ ఘ'},
+    {id:'tevarna',type:'tevarna',level:'TV1',name:'Missing Telugu letters',desc:'అ ☐ ఇ ఈ ☐'},
+    {id:'tepick',type:'tepick',level:'TP1',name:'Circle the Telugu letter',desc:'Which letter starts the word?'},
+    {id:'tematch',type:'tematch',level:'TM1',name:'Match Telugu letters',desc:'Pictures and first letters'},
+    {id:'tewrite',type:'tewrite',level:'TF1',name:'Write the Telugu letter',desc:'Say it, then write its first letter'},
     {id:'gunintalu',type:'gunintalu',level:'GU1',name:'Telugu gunintalu',desc:'క కా కి కీ కు కూ'},
     {id:'teluguwords',type:'teluguwords',level:'TW1',name:'Match Telugu words',desc:'Pictures and words'},
     {id:'hindi',type:'hindi',level:'HI1',name:'Trace Hindi letters',desc:'अ आ इ ई, क ख ग घ'},
+    {id:'hivarna',type:'hivarna',level:'HV1',name:'Missing Hindi letters',desc:'अ ☐ इ ई ☐'},
+    {id:'hipick',type:'hipick',level:'HP1',name:'Circle the Hindi letter',desc:'Which letter starts the word?'},
+    {id:'himatch',type:'himatch',level:'HM1',name:'Match Hindi letters',desc:'Pictures and first letters'},
+    {id:'hiwrite',type:'hiwrite',level:'HF1',name:'Write the Hindi letter',desc:'Say it, then write its first letter'},
     {id:'barakhadi',type:'barakhadi',level:'BA1',name:'Hindi barakhadi',desc:'क का कि की कु कू'},
     {id:'hindiwords',type:'hindiwords',level:'HW1',name:'Match Hindi words',desc:'Pictures and words'},
   ]},
@@ -2325,7 +2334,7 @@ const ENTRIES=GALLERY.flatMap(g=>g.items);
 const subject=g=>g.short.split(' ')[0].toLowerCase();   // picks the exercise-book colour
 /* Which worksheet and level suits each age. Ages, not a promise: children differ, so every level stays open to everyone. */
 const AGE_NAMES={3:'Nursery',4:'LKG, Reception, Pre-K',5:'UKG, Year 1, Kindergarten',6:'Class 1, Year 2, Grade 1'};
-const AGES={trace:{3:'W1',4:'W3',5:'W7',6:'W11'},name:{3:'Y1',4:'Y2',5:'Y2'},telugu:{4:'TE1',5:'TE3',6:'TE9'},gunintalu:{5:'GU1',6:'GU1'},teluguwords:{5:'TW1',6:'TW3'},hindi:{4:'HI1',5:'HI3',6:'HI9'},barakhadi:{5:'BA1',6:'BA1'},hindiwords:{5:'HW1',6:'HW3'},
+const AGES={trace:{3:'W1',4:'W3',5:'W7',6:'W11'},name:{3:'Y1',4:'Y2',5:'Y2'},telugu:{4:'TE1',5:'TE3',6:'TE9'},tevarna:{5:'TV1',6:'TV4'},tepick:{4:'TP1',5:'TP2',6:'TP3'},tematch:{4:'TM1',5:'TM3',6:'TM3'},tewrite:{5:'TF1',6:'TF3'},gunintalu:{5:'GU1',6:'GU1'},teluguwords:{5:'TW1',6:'TW3'},hindi:{4:'HI1',5:'HI3',6:'HI9'},hivarna:{5:'HV1',6:'HV4'},hipick:{4:'HP1',5:'HP2',6:'HP3'},himatch:{4:'HM1',5:'HM3',6:'HM3'},hiwrite:{5:'HF1',6:'HF3'},barakhadi:{5:'BA1',6:'BA1'},hindiwords:{5:'HW1',6:'HW3'},
   count:{3:'K1',4:'K2',5:'K4',6:'K5'},compare:{3:'Q1',4:'Q1',5:'Q2',6:'Q4'},sequence:{4:'SQ1',5:'SQ2',6:'SQ4'},numwords:{5:'NW1',6:'NW2'},ordinal:{4:'OR1',5:'OR1',6:'OR2'},neighbours:{4:'N1',5:'N2',6:'N3'},chart:{4:'C1',5:'C2',6:'C3'},placement:{5:'P1',6:'P2'},
   'pv-blocks':{5:'B1',6:'B2'},'pv-build':{5:'B1',6:'B2'},'pv-break':{6:'B2'},'pv-match':{6:'B2'},bonds:{4:'BN1',5:'BN2',6:'BN3'},pictures:{4:'A1',5:'A6',6:'S5'},numberline:{5:'A1',6:'A6'},stacked:{5:'A2',6:'A10'},missing:{5:'MS1',6:'MS3'},story:{5:'ST1',6:'ST4'},groups:{6:'GP1'},
   shapes:{4:'SH1',5:'SH3',6:'SH4'},pattern:{3:'PT1',4:'PT2',5:'PT3',6:'PT4'},clock:{5:'CL1',6:'CL3'},measure:{3:'ME1',4:'ME1',5:'ME3',6:'ME2'},graph:{5:'GR1',6:'GR2'},money:{5:'MN1',6:'MN3'},
