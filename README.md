@@ -12,8 +12,8 @@ Edit the files in `src/`, never the `index.html` in the root: the build overwrit
 
 | Folder | What it holds |
 |---|---|
-| `src/` | The app's source: `index.html`, `sheets.js` with the newer worksheets, and `pictures.js` with the colouring outlines |
-| `tools/` | `build.py`, the template for `sw.js`, `fonts.py`, and `pictures.py`, which makes the colouring outlines |
+| `src/` | The app's source: `index.html`, `sheets.js` with the newer worksheets, and `sanskrit.js` with the Sanskrit grammar course, and `pictures.js` with the colouring outlines |
+| `tools/` | `build.py`, the template for `sw.js`, `fonts.py`, `pictures.py`, which makes the colouring outlines, and `sanskrit/`, the lessons and word forms of the Sanskrit course (`make.py` writes `src/sanskrit.js`) |
 | `tests/` | Checks that run the app in Chrome |
 
 1. Build (Python 3, nothing to install): `python3 tools/build.py`. It writes `index.html`, `sw.js`, `version.json`, `robots.txt` and `sitemap.xml`.
@@ -29,6 +29,7 @@ Edit the files in `src/`, never the `index.html` in the root: the build overwrit
 | `audit.py` | Every sheet type and level: text off the page, overlaps, wrong counts. Known notes: short-a vowel sheets with 10 rows have 12 words, not 20; the "1" and "5" pictures in the Hindi and Telugu letter sheets are reported as overlaps but are not |
 | `dots.py` | Dotted tracing letters cover every stroke, and the chosen number of copies is printed |
 | `kinds.py` | Works out every answer for the worksheets in `sheets.js`, and checks their sentences and word lists |
+| `sanskrit.py` | Derives every Sanskrit noun, number and verb form again from Pāṇini's rules. Needs `pip install vidyut` |
 | `answers.py` | Works out every answer again and compares it with the answer key |
 | `grammar.py` | a/an, plurals and verbs. Known false alarms: monkeys, keys, octopuses, turkeys |
 | `poss.py`, `names.py` | His/her/their sentences and the name boxes |
@@ -78,4 +79,5 @@ Child records, saved sheets, favourites, mixed packs, your last setup and your o
 - [Andika](https://software.sil.org/andika/) by SIL International and [Fredoka](https://fonts.google.com/specimen/Fredoka) by Milena Brandão, both under the SIL Open Font License.
 - Tracing letters: [Edu SA Beginner](https://fonts.google.com/specimen/Edu+SA+Beginner) made upright, [Mandali](https://fonts.google.com/specimen/Mandali) for Telugu and [Mukta](https://fonts.google.com/specimen/Mukta) for Hindi, all under the SIL Open Font License. `tools/fonts.py` makes the small copies used here.
 - Colouring pictures: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, under the Apache License 2.0 (copy in `vendor/noto-emoji-LICENSE.txt`). We changed the artwork into outlines and added some details. The rangoli and the Indian things, such as the damru, thali, rakhi and thela, are our own drawings.
+- Sanskrit: letter order and grammar follow the guide at [learnsanskrit.org](https://learnsanskrit.org/guide/) (CC BY 4.0); the words, examples and sheets are our own. Forms are checked with [vidyut](https://github.com/ambuda-org/vidyut).
 - Other pictures are emoji drawn by the visitor's own device.

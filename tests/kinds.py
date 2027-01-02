@@ -62,9 +62,15 @@ def ok(k,i,q,a):
     if k=='calendar':
         m=re.fullmatch(r'The (day|month) (after|before) (\w+) is ___\.',q); L=DAYS if m[1]=='day' else MON; return a==L[(L.index(m[3])+(1 if m[2]=='after' else -1))%len(L)]
     if k=='oddone': return len(set(i['ch']))==4
-    if k in('hipick','himatch','hiwrite','tepick','tematch','tewrite'): return a==(q[:2] if q[:2] in('अं','అం') else q[0]) and (k[2:]!='pick' or (len(set(i['ch']))==len(i['ch'])>=3 and i['ch'].count(a)==1))
+    if k in('hipick','himatch','hiwrite','tepick','tematch','tewrite','sapick','samatch','sawrite'): return a==(q[:2] if q[:2] in('अं','అం') else q[0]) and (k[2:]!='pick' or (len(set(i['ch']))==len(i['ch'])>=3 and i['ch'].count(a)==1))
     if k=='tevarna': V='అ ఆ ఇ ఈ ఉ ఊ ఋ ౠ ఎ ఏ ఐ ఒ ఓ ఔ అం అః క ఖ గ ఘ ఙ చ ఛ జ ఝ ఞ ట ఠ డ ఢ ణ త థ ద ధ న ప ఫ బ భ మ య ర ల వ శ ష స హ ళ క్ష ఱ'.split(); return q.count('☐')==1 and ' '.join(q.replace('☐',a).split()) in ' '.join(V)
+    if k=='savarna': V='अ आ इ ई उ ऊ ऋ ॠ ऌ ए ऐ ओ औ अं अः क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह'.split(); return q.count('☐')==1 and ' '.join(q.replace('☐',a).split()) in ' '.join(V)
+    if k=='savacana': return a==i['ch'][i['n']-1] and len(set(i['ch']))==3
+    if k=='saetat': return a=={'ः':'एषः','ा':'एषा','्':'एतत्'}[i['w'][-1]]
+    if k=='sakriya': return a==i['ch'][i['n']-1] and i['w'][-2:]=={1:i['w'][-2]+'ः',2:i['w'][-2]+'ौ',3:'ाः'}[i['n']]
     if k=='hivarna': V='अ आ इ ई उ ऊ ऋ ए ऐ ओ औ अं अः क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह क्ष त्र ज्ञ श्र'.split(); return q.count('☐')==1 and ' '.join(q.replace('☐',a).split()) in ' '.join(V)
+    if k in('gnoun','gpron','gverb','gtense'): return bool(a) and '|' not in a
+    if k[0]=='g' and 'ch' in i and 'g' in i: return i['ch'].count(a)==1 and len(set(i['ch']))==len(i['ch'])>1
     if k=='colour': return re.fullmatch(r'This is (the sun|the flag of India|a plate of laddus|a (damru|dhol), a \w+ drum|a [^aeiou ]\w*|an [aeiou]\w*|[A-Z]\w+ the \w+)\.',q) is not None
     if k=='colournum': return calc(q)==i['v']==int(a.split()[0]) and i['colour'] in a and '0' not in re.findall(r'\d+',q)
     if k in('gunintalu','barakhadi'): return a==i['a'] and a.startswith(i['c'])
@@ -79,8 +85,8 @@ async def main():
           const packs=[3,4,5,6].map(a=>{age=a;const p=agePack();age=0;return p.length+':'+new Set(p.map(x=>x.type)).size});const codes=Object.keys(TYPES).flatMap(k=>{const c=TYPES[k].levels.map(l=>l.code);return c.length===new Set(c).size?[]:[k]});
           // every number sits in a space of its own colour, and no picture is missing
           for(const id in NUM_ART){const P=PICTURES[id],paths=P.p.map(p=>new Path2D(p[0])),m={};for(const [x,y,n] of NUM_ART[id].spaces){const i=spaceAt(P,paths,x,y);if(i<0||(m[i]&&m[i]!==n))ages.push(id+' space '+x+','+y);m[i]=n;}}
-          for(const [w,p] of [...HI_FIRST_V,...HI_FIRST_C,...TE_FIRST_V,...TE_FIRST_C,...HI_WORDS.map(x=>[x[0],x[2]]),...TE_WORDS.map(x=>[x[0],x[2]])])if(!PICTURES[p])ages.push(w+' has no picture '+p);
-          const wf=[...HI_FIRST_V,...HI_FIRST_C].map(x=>x[0]).join('')+HI_ROWS.flat().join('');await document.fonts.load('30px "WS Hindi"',wf);for(const ch of new Set(wf))if(!document.fonts.check('30px "WS Hindi"',ch))ages.push('font '+ch);const tf=[...TE_FIRST_V,...TE_FIRST_C].map(x=>x[0]).join('')+TE_ROWS.flat().join('');await document.fonts.load('30px "WS Telugu"',tf);for(const ch of new Set(tf))if(!document.fonts.check('30px "WS Telugu"',ch))ages.push('font '+ch);
+          for(const [w,p] of [...HI_FIRST_V,...HI_FIRST_C,...TE_FIRST_V,...TE_FIRST_C,...SA_FIRST_V,...SA_FIRST_C,...HI_WORDS.map(x=>[x[0],x[2]]),...TE_WORDS.map(x=>[x[0],x[2]])])if(!PICTURES[p])ages.push(w+' has no picture '+p);
+          const wf=[...HI_FIRST_V,...HI_FIRST_C,...SA_FIRST_V,...SA_FIRST_C,...SA_FIRST_V.map(x=>[x[5]+x[6]]),...SA_FIRST_C.map(x=>[x[5]+x[6]]),['ॠऌ']].map(x=>x[0]).join('')+HI_ROWS.flat().join('');await document.fonts.load('30px "WS Hindi"',wf);for(const ch of new Set(wf))if(!document.fonts.check('30px "WS Hindi"',ch))ages.push('font '+ch);const tf=[...TE_FIRST_V,...TE_FIRST_C].map(x=>x[0]).join('')+TE_ROWS.flat().join('');await document.fonts.load('30px "WS Telugu"',tf);for(const ch of new Set(tf))if(!document.fonts.check('30px "WS Telugu"',ch))ages.push('font '+ch);
           const same=[];for(const k in KINDS)for(const l of KINDS[k].levels){const m=new Map();for(const it of l.pool||[]){if(m.has(it.id))same.push(k+' '+it.id);m.set(it.id,1);}}
           return {out,thin,ages,packs,codes,same};}""")
         await b.close()

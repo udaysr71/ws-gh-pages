@@ -81,7 +81,7 @@ async def main():
         await m.set_input_files('#importRec','/tmp/ws_all.json'); await m.wait_for_timeout(400); check('backup brings favourites and the pack',await m.evaluate("favs.length===2&&pack.length>=6&&!!records.Asha"))
         # phone
         await uiset(m,'child','Asha'); await shot(m,'ph2'); await m.click('#currentBtn'); await m.wait_for_timeout(500); await shot(m,'ph3')
-        r=await m.evaluate("[$('galleryBody').scrollHeight,document.documentElement.scrollWidth,new Set([...document.querySelectorAll('.tile')].map(t=>t.getBoundingClientRect().left|0)).size]"); check('phone: two tiles a row, far less scrolling, no sideways scroll',r[0]<11000 and r[1]<=390 and r[2]==2,r)
+        r=await m.evaluate("[$('galleryBody').scrollHeight,document.documentElement.scrollWidth,new Set([...document.querySelectorAll('.tile')].map(t=>t.getBoundingClientRect().left|0)).size]"); check('phone: two tiles a row, far less scrolling, no sideways scroll',r[0]<15600 and r[1]<=390 and r[2]==2,r)
         await m.click('[data-age="4"]'); await m.wait_for_timeout(300); r=await m.evaluate("[$('galleryBody').scrollHeight,document.querySelectorAll('.tile').length,document.documentElement.scrollWidth]"); check('phone: choosing an age shortens the list',r[0]<6000 and 15<r[1]<35 and r[2]<=390,r); await m.click('[data-age="0"]')
         await m.click('#galleryJump button:last-child'); await m.wait_for_timeout(2500); check('phone: jump button reaches the last group',await m.evaluate("(()=>{const h=[...document.querySelectorAll('#galleryBody h3')].at(-1).getBoundingClientRect();return h.top>0&&h.bottom<innerHeight})()")); await shot(m,'ph4')
         check('no page errors',not errs,errs); print('ALL PASSED' if ok else 'SOME FAILED'); await b.close()

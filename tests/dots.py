@@ -11,7 +11,7 @@ JS="""()=>{const L=[...TELUGU_LEVELS[6].pool,...TELUGU_LEVELS[7].pool,...HINDI_L
    if(miss>4||out)bad.push([t,miss,out]);
   });
  return {n:L.length,bad}}"""
-COUNT="""()=>{const bad=[];for(const type of ['trace','telugu','hindi','name'])for(const l of TYPES[type].levels)for(const dir of ['across','down'])for(const ink of ['solid','dots'])for(const reps of [1,3,5]){
+COUNT="""()=>{const bad=[];for(const type of ['trace','telugu','hindi','sanskrit','name'])for(const l of TYPES[type].levels)for(const dir of ['across','down'])for(const ink of ['solid','dots'])for(const reps of [1,3,5]){
   if(l.code==='W1'||l.code==='W2')continue; const s={...state,type,level:l.code,mode:'focused',count:1,seed:1,opts:{...LAYOUT_DEFAULTS[type],dir,ink,reps,help:'count',name:'Asha',rows:4}}, sh=buildSheets(s)[0];
   const cv=document.createElement('canvas'),c=cv.getContext('2d'),n={};const T=c.fillText.bind(c);let grey=0;c.fillText=(t,...a)=>{if(c.fillStyle==='#b3bac7')grey++;return T(t,...a)};let arcs=0;const A=c.arc.bind(c);c.arc=(...a)=>{if(c.fillStyle==='#7f899c')arcs++;return A(...a)};
   layoutTrace(c,s,sh,210,297,false); const per=sh.items.reduce((q,i)=>q+(ink==='dots'?dotLetters(i.tr,zoneOf(i.tr).fam).length:1),0), got=(ink==='dots'?arcs:grey)/per;
