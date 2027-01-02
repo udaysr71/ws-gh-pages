@@ -525,6 +525,7 @@
       <label class="toggle"><input type="checkbox" id="showStars" checked>Stars around the title</label>
       <label class="toggle"><input type="checkbox" id="showFooter" checked>Level and sheet number at the bottom</label>
       <label class="toggle"><input type="checkbox" id="showCode" checked>Sheet code for marking (bottom right)</label>
+      <label class="toggle"><input type="checkbox" id="showLink" checked>Website address, ws.kadali.uk (bottom middle)</label>
     </div>
   </details>
 
@@ -1558,13 +1559,24 @@ function drawCode(ctx,s,sheet,W,H){
   txt(ctx,lab,W-MARGIN-cw,y,{size:2.8,color:'#777',align:'right'});
   return cw+lw+5;
 }
+/* The website address, in the middle of the footer if there is room between lo and hi. The PDF makes the same place clickable. */
+const SITE_NAME='ws.kadali.uk', LINK_SIZE=3.2;
+let linkAt=null;
+function drawLink(ctx,s,W,H,lo,hi){
+  linkAt=null; if(s.showLink===false)return;
+  const w=measure(ctx,SITE_NAME,LINK_SIZE), x=Math.max(lo,Math.min((W-w)/2,hi-w)), y=H-8;
+  txt(ctx,SITE_NAME,x,y,{size:LINK_SIZE,color:'#1f3a93'}); linkAt={x:x-1,y:y-LINK_SIZE-0.5,w:w+2,h:LINK_SIZE+2};
+}
 function drawFooter(ctx,s,sheet,W,H,isKey){
-  const used=drawCode(ctx,s,sheet,W,H);
-  if(!s.showFooter)return;
-  const y=H-8;
-  txt(ctx,`Level ${sheet.level.code} · ${sheet.level.name}`,MARGIN,y,{size:2.8,color:'#777'});
-  const modeName={focused:'One skill',mixed:'Mixed',weekly:'5-day pack',ir:'For my child'}[s.mode]||'';
-  txt(ctx,`${sheet.label} · ${modeName}${isKey?' · Answers':''}`,W-MARGIN-used,y,{size:2.8,color:'#777',align:'right'});
+  const used=drawCode(ctx,s,sheet,W,H), y=H-8, gap=4; let lo=MARGIN, hi=W-MARGIN-used;
+  if(s.showFooter){
+    const modeName={focused:'One skill',mixed:'Mixed',weekly:'5-day pack',ir:'For my child'}[s.mode]||'', right=`${sheet.label} · ${modeName}${isKey?' · Answers':''}`;
+    txt(ctx,right,hi,y,{size:2.8,color:'#777',align:'right'}); hi-=measure(ctx,right,2.8)+gap;
+    const room=hi-lo-(s.showLink===false?0:measure(ctx,SITE_NAME,LINK_SIZE)+gap); let left=`Level ${sheet.level.code} · ${sheet.level.name}`;
+    if(measure(ctx,left,2.8)>room){while(left.length>8&&measure(ctx,left+'…',2.8)>room)left=left.slice(0,-1); left=left.trim()+'…';}
+    txt(ctx,left,MARGIN,y,{size:2.8,color:'#777'}); lo+=measure(ctx,left,2.8)+gap;
+  }
+  drawLink(ctx,s,W,H,lo,hi);
 }
 
 /* ---------- Layout A: number line sentences ---------- */
@@ -1640,7 +1652,7 @@ function layoutStacked(ctx,s,sheet,W,H,isKey){
   });
   if(o.style==='drill'){
     if(s.showFooter)txt(ctx,sheet.label,W/2,H-9,{size:3.4,align:'center',color:'#555'});
-    drawCode(ctx,s,sheet,W,H);
+    drawCode(ctx,s,sheet,W,H); drawLink(ctx,s,W,H,MARGIN,MARGIN);
   } else drawFooter(ctx,s,sheet,W,H,isKey);
 }
 
@@ -2255,7 +2267,7 @@ const LAYOUT_DEFAULTS={
 Object.assign(LAYOUT_DEFAULTS,kindDefaults());
 const STYLE_GRID={plain:[5,4],boxed:[6,5],drill:[6,5]};
 const state={type:'numberline',level:'A1',mode:'focused',count:1,seed:1,
-  title:'',instr:'',showName:true,showDate:true,showStudent:false,showStars:true,showFooter:true,showCode:true,
+  title:'',instr:'',showName:true,showDate:true,showStudent:false,showStars:true,showFooter:true,showCode:true,showLink:true,
   paper:'A4',keys:'after',opts:{...LAYOUT_DEFAULTS.numberline}};
 let sheets=[],pages=[],pageIdx=0,packOn=false,lastReady=false;
 /* ---------- Worksheet gallery: each entry is a sheet type plus preset options ---------- */
@@ -2381,7 +2393,7 @@ function activeEntry(){
 }
 function thumbState(e){
   return {...state,type:e.type,level:levelFor(e),mode:'focused',count:1,seed:4,title:'',instr:'',keys:'none',paper:'A4',
-    showName:true,showDate:true,showStudent:false,showStars:true,showFooter:false,kid:'',opts:{...LAYOUT_DEFAULTS[e.type],...(e.opts||{})}};
+    showName:true,showDate:true,showStudent:false,showStars:true,showFooter:false,showLink:false,kid:'',opts:{...LAYOUT_DEFAULTS[e.type],...(e.opts||{})}};
 }
 function drawThumb(cv,e){
   const st=thumbState(e), sh=buildSheets(st), [W,H]=PAPER.A4, ctx=cv.getContext('2d'), k=cv.width/W;
@@ -2420,7 +2432,7 @@ function renderCurrent(){
   $('currentName').textContent=e.name; $('currentDesc').textContent=e.desc;
   const cv=$('currentThumb'), ctx=cv.getContext('2d'), [W,H]=PAPER[state.paper], k=cv.width/W;
   ctx.setTransform(k,0,0,k,0,0);
-  if(sheets.length)renderPage(ctx,{...state,showFooter:false},{sheet:sheets[0],key:false},W,H);
+  if(sheets.length)renderPage(ctx,{...state,showFooter:false,showLink:false},{sheet:sheets[0],key:false},W,H);
 }
 $('currentBtn').addEventListener('click',()=>{buildGallery();$('gallery').showModal();
   const sel=$('galleryBody').querySelector('[aria-pressed=true]'); if(sel){sel.focus();sel.scrollIntoView({block:'center'});}});
@@ -2612,7 +2624,7 @@ window.__ui={set(id,v){
 
 function readCommon(){
   state.title=$('title').value.trim(); state.instr=$('instr').value.trim();
-  ['showName','showDate','showStudent','showStars','showFooter','showCode'].forEach(k=>state[k]=$(k).checked);
+  ['showName','showDate','showStudent','showStars','showFooter','showCode','showLink'].forEach(k=>state[k]=$(k).checked);
   state.fillName=$('fillName').checked; state.kid=state.fillName?currentChild():'';
   state.paper=$('paper').value; state.keys=$('keys').value;
   state.count=Math.max(1,Math.min(30,parseInt($('count').value)||1)); $('count').value=state.count;
@@ -2629,7 +2641,7 @@ function regenerate(keepPage){
 }
 /* ---------- Setups: the last one used, favourites and mixed packs ---------- */
 const LS_LAST='worksheet-last', LS_FAVS='worksheet-favourites', LS_PACK='worksheet-pack', MAX_PACK=30;
-const SETUP_KEYS=['type','level','mode','count','seed','title','instr'], CHECKS=['showName','fillName','showDate','showStudent','showStars','showFooter','showCode'];
+const SETUP_KEYS=['type','level','mode','count','seed','title','instr'], CHECKS=['showName','fillName','showDate','showStudent','showStars','showFooter','showCode','showLink'];
 const setupNow=()=>JSON.parse(JSON.stringify({...Object.fromEntries(SETUP_KEYS.map(k=>[k,state[k]])),opts:state.opts}));
 /* only known sheets, levels and options are taken from saved data or a backup file */
 function cleanSetup(x){
@@ -2750,7 +2762,7 @@ async function makePdf(job){
       say(`Building PDF… page ${i+1} of ${pages.length}`);
       ctx.setTransform(k,0,0,k,0,0); renderPage(ctx,s,pages[i],W,H);
       if(i>0)doc.addPage();
-      doc.addImage(cv,'PNG',0,0,W,H,undefined,'FAST');
+      doc.addImage(cv,'PNG',0,0,W,H,undefined,'FAST'); if(linkAt)doc.link(linkAt.x,linkAt.y,linkAt.w,linkAt.h,{url:'https://'+SITE_NAME+'/'});
       await new Promise(r=>setTimeout(r,0));
     }
     const buf=doc.output('arraybuffer');
@@ -2826,7 +2838,7 @@ function sheetEntry(s,sheet){
 }
 /* Everything needed to draw the sheet again exactly, even after an update changes the word lists or the levels. */
 function snapOf(s,sheet){
-  const {pool,parts,siblings,sets,rowPools,...level}=sheet.level, keep=['type','mode','showName','showDate','showStudent','showStars','showFooter','showCode','kid'];
+  const {pool,parts,siblings,sets,rowPools,...level}=sheet.level, keep=['type','mode','showName','showDate','showStudent','showStars','showFooter','showCode','showLink','kid'];
   return JSON.parse(JSON.stringify({s:{...Object.fromEntries(keep.map(k=>[k,s[k]])),opts:s.opts,title:s.title||defaultTitle(s,sheet.level),instr:s.instr||defaultInstr(s,sheet.level)},
     sheet:{code:sheet.code,label:sheet.label,level,items:sheet.items,order:sheet.order}}));
 }
@@ -3028,7 +3040,7 @@ async function saveMarks(){
    Wire up
    ============================================================ */
 ['count','seed','title','instr'].forEach(id=>$(id).addEventListener('change',()=>regenerate()));
-['showName','fillName','showDate','showStudent','showStars','showFooter','showCode','paper','keys'].forEach(id=>$(id).addEventListener('change',()=>refresh()));
+['showName','fillName','showDate','showStudent','showStars','showFooter','showCode','showLink','paper','keys'].forEach(id=>$(id).addEventListener('change',()=>refresh()));
 $('title').addEventListener('input',()=>{readCommon();drawPreview();});
 $('instr').addEventListener('input',()=>{readCommon();drawPreview();});
 $('newBtn').addEventListener('click',()=>{$('seed').value=1+Math.floor(Math.random()*99999);regenerate();});

@@ -58,7 +58,7 @@ async def main():
         check(f'{n} layout options each change the sheet',not dead,dead[:12])
         # 3. titles, name lines, paper, keys
         await uiset(pg,'type','stacked'); await uiset(pg,'level','A4'); await pg.evaluate("document.querySelectorAll('aside details').forEach(d=>d.open=true);addChild('Asha').then(()=>{$('child').value='Asha';refresh()})"); await pg.wait_for_timeout(200); dead=[]
-        for i in ('showStudent','showDate','fillName','showName','showStars','showFooter','showCode'):
+        for i in ('showStudent','showDate','fillName','showName','showStars','showFooter','showCode','showLink'):
             a=await see(); await pg.click('#'+i); b1=await see(); await pg.click('#'+i); 
             if a==b1 or a!=await see(): dead.append(i)
         for i,v in (('title','My sums'),('instr','Do your best.')):
